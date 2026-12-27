@@ -25,12 +25,12 @@ constexpr Rgba kOff = rgb8(0x14191D), kText = rgb8(0xF4F7FA), kDim = rgb8(0xC3CB
 constexpr float kPi = std::numbers::pi_v<float>;
 
 // ---- layout: the windows in assets/panel.jpg (tools/art/make_sheet.py) are at the same places ---------
-constexpr Rect kInPanel{44, 172, 292, 968}, kOutPanel{1864, 172, 292, 968};
-constexpr Rect kPlot{434, 226, 1378, 362};
-constexpr Rect kSnake{690, 690, 910, 50};
-constexpr Rect kReductionBox{1636, 686, 186, 82};
-constexpr float kKnobY = 968, kReadoutY = 1078, kReadoutH = 50;
-constexpr float kMeterTop = 286, kMeterH = 462, kMeterW = 80;
+constexpr Rect kInPanel{232, 290, 292, 968}, kOutPanel{2052, 290, 292, 968};
+constexpr Rect kPlot{622, 432, 1378, 274};
+constexpr Rect kSnake{878, 808, 910, 50};
+constexpr Rect kReductionBox{1824, 804, 186, 82};
+constexpr float kKnobY = 1086, kReadoutY = 1196, kReadoutH = 50;
+constexpr float kMeterTop = 404, kMeterH = 462, kMeterW = 80;
 constexpr int   kMeterSegments = 42, kSnakeSegments = 40;
 constexpr double kSnakeDb = 20.0;
 constexpr float kSweep = 0.75f * kPi;     // knobs turn from -135 to +135 degrees
@@ -39,22 +39,22 @@ constexpr int   kRingSegments = 41;
 enum class Ring { FromMin, FromMax, FromCenter };
 struct Knob { ParamId id; float cx, r; Rgba light; Ring ring; };
 constexpr std::array<Knob, 7> kKnobs{{
-    {ParamId::Input,     190,  60, kAmber, Ring::FromMin},
-    {ParamId::Cutoff,    528,  76, kCyan,  Ring::FromMin},
-    {ParamId::Threshold, 832,  76, kAmber, Ring::FromMax},     // dark at 0 dB, where it does nothing
-    {ParamId::Mix,       1316, 60, kAmber, Ring::FromMin},
-    {ParamId::Width,     1524, 60, kCyan,  Ring::FromCenter},
-    {ParamId::Pan,       1732, 60, kCyan,  Ring::FromCenter},
-    {ParamId::Output,    2010, 60, kAmber, Ring::FromMin},
+    {ParamId::Input,     378,  60, kAmber, Ring::FromMin},
+    {ParamId::Cutoff,    716,  76, kCyan,  Ring::FromMin},
+    {ParamId::Threshold, 1020,  76, kAmber, Ring::FromMax},     // dark at 0 dB, where it does nothing
+    {ParamId::Mix,       1504, 60, kAmber, Ring::FromMin},
+    {ParamId::Width,     1712, 60, kCyan,  Ring::FromCenter},
+    {ParamId::Pan,       1920, 60, kCyan,  Ring::FromCenter},
+    {ParamId::Output,    2198, 60, kAmber, Ring::FromMin},
 }};
 struct Button { ParamId id; Rect box; };
 constexpr std::array<Button, 3> kButtons{{
-    {ParamId::Listen, {974, 920, 204, 96}},
-    {ParamId::Match,  {1650, 43, 186, 74}},
-    {ParamId::Bypass, {1850, 43, 186, 74}},
+    {ParamId::Listen, {1156, 1034, 216, 104}},
+    {ParamId::Match,  {1838, 183, 196, 80}},
+    {ParamId::Bypass, {2042, 183, 196, 80}},
 }};
-constexpr Rect kAudio{1450, 43, 186, 74};
-constexpr Rect kPower{2050, 34, 92, 92};      // lit while the plug-in works, dark while bypassed; also a Bypass switch
+constexpr Rect kAudio{1642, 183, 188, 80};
+constexpr Rect kPower{2248, 177, 92, 92};      // lit while the plug-in works, dark while bypassed; also a Bypass switch
 
 const Knob* knob(ParamId id) { for (const Knob& k : kKnobs) if (k.id == id) return &k; return nullptr; }
 
@@ -93,8 +93,8 @@ void led(Renderer& r, hc::ui::Sprite s, Rect b, int i) {
     const bool all = s == art::kLedOff;
     r.spritePart(s, all ? 0 : kL, kCapTop + u * static_cast<float>(j), all ? 1 : kR, kCapTop + u * static_cast<float>(j + 1), b);
 }
-Rect clipLight(bool output, int ch) { return {meterX(output, ch) + 7, 224, kMeterW - 14, 26}; }
-Rect levelBox(bool output, bool rmsRow) { return {(output ? kOutPanel.x : kInPanel.x) + 104, rmsRow ? 826.0f : 780.0f, 170, 42}; }
+Rect clipLight(bool output, int ch) { return {meterX(output, ch) + 7, 342, kMeterW - 14, 26}; }
+Rect levelBox(bool output, bool rmsRow) { return {(output ? kOutPanel.x : kInPanel.x) + 104, rmsRow ? 944.0f : 898.0f, 170, 42}; }
 
 float freqX(double f) { return kPlot.x + kPlot.w * static_cast<float>(std::log(f / 20.0) / std::log(1000.0)); }
 float specY(double db) {
@@ -124,7 +124,9 @@ void snake(Renderer& r, int lit) {
 void buttonFace(Renderer& r, Rect b, const std::string& name, bool on, bool amber) {
     if (on) r.glow(b.inset(16), 8, 14, (amber ? kAmber : kCyan).withAlpha(0.45f), false);   // no bloom: the name on the lit face stays crisp
     r.nineSlice(!on ? art::kSquareOff : amber ? art::kSquareAmber : art::kSquareCyan, b, b.h / 128);
-    r.text(TextStyle::Label, name, b.cx(), b.cy() + r.capHeight(TextStyle::Label) * 0.5f, on ? kInk : kText, Align::Center, on ? TextFx::Plain : TextFx::Shadowed, b.w - 50);
+    // big bold letters: near-black on the bright lit face, pure white on the dark one
+    const TextStyle big = TextStyle::Button;
+    r.text(big, name, b.cx(), b.cy() + r.capHeight(big) * 0.5f, on ? rgb8(0x000000) : rgb8(0xFFFFFF), Align::Center, on ? TextFx::Plain : TextFx::Shadowed, b.w - 44);
 }
 
 } // namespace
@@ -147,15 +149,15 @@ void Panel::drawStatic(Renderer& r) const {
     r.panel({0, 0, kW, kH});
 
     // name plate
-    r.sprite(art::kCrown, {76, 26, 106, 106});
-    r.text(TextStyle::Heading, "SNAKE CHARMER", 200, 89, kText, Align::Left, TextFx::Shadowed);
-    r.text(TextStyle::Caption, "HYBRID ELITE MAFIA", 203, 118, rgb8(0xF2BE4A), Align::Left, TextFx::Shadowed);
-    r.text(TextStyle::Caption, "DE-ESSER", 203 + r.textWidth(TextStyle::Caption, "HYBRID ELITE MAFIA") + 26, 118, kText, Align::Left, TextFx::Shadowed);
+    r.sprite(art::kCrown, {254, 172, 102, 102});
+    r.text(TextStyle::Heading, "SNAKE CHARMER", 378, 232, kText, Align::Left, TextFx::Shadowed);
+    r.text(TextStyle::Caption, "HYBRID ELITE MAFIA", 381, 259, rgb8(0xF2BE4A), Align::Left, TextFx::Shadowed);
+    r.text(TextStyle::Caption, "DE-ESSER", 381 + r.textWidth(TextStyle::Caption, "HYBRID ELITE MAFIA") + 26, 259, kText, Align::Left, TextFx::Shadowed);
 
     // level panels
     for (const bool out : {false, true}) {
         const Rect p = out ? kOutPanel : kInPanel;
-        r.text(TextStyle::Label, out ? "OUTPUT" : "INPUT", p.cx(), 214, kText, Align::Center, TextFx::Shadowed);
+        r.text(TextStyle::Label, out ? "OUTPUT" : "INPUT", p.cx(), 332, kText, Align::Center, TextFx::Shadowed);
         for (int ch = 0; ch < 2; ++ch) {
             const float x = meterX(out, ch), k = kMeterW / 96;
             r.spritePart(art::kLedOff, 0, 0, 1, kCapTop, {x, kMeterTop - 38.5f * k, kMeterW, 38.5f * k});
@@ -164,8 +166,8 @@ void Panel::drawStatic(Renderer& r) const {
         }
         for (int db : {6, 0, -12, -24, -36, -48, -60, -72})
             r.text(TextStyle::Caption, std::to_string(db), p.x + 146, meterY(db) + 8, kText, Align::Center, TextFx::Shadowed, 52);
-        r.text(TextStyle::Caption, "PEAK", p.x + 24, 809, kAmber, Align::Left, TextFx::Shadowed);
-        r.text(TextStyle::Caption, "RMS", p.x + 24, 855, kCyan, Align::Left, TextFx::Shadowed);
+        r.text(TextStyle::Caption, "PEAK", p.x + 24, 927, kAmber, Align::Left, TextFx::Shadowed);
+        r.text(TextStyle::Caption, "RMS", p.x + 24, 973, kCyan, Align::Left, TextFx::Shadowed);
     }
 
     // spectrum screen
@@ -180,17 +182,17 @@ void Panel::drawStatic(Renderer& r) const {
     for (const L& l : {L{50, "50"}, L{100, "100"}, L{200, "200"}, L{500, "500"}, L{1000, "1k"}, L{2000, "2k"}, L{5000, "5k"}, L{10000, "10k"}}) {
         const float x = freqX(l.f);
         flat(r, {x, kPlot.y, hair, kPlot.h}, grid);
-        r.text(TextStyle::Caption, l.t, x, 618, kDim, Align::Center);
+        r.text(TextStyle::Caption, l.t, x, 736, kDim, Align::Center);
     }
-    r.text(TextStyle::Caption, "20", freqX(20), 618, kDim, Align::Left);
-    r.text(TextStyle::Caption, "20k", freqX(20000), 618, kDim, Align::Right);
+    r.text(TextStyle::Caption, "20", freqX(20), 736, kDim, Align::Left);
+    r.text(TextStyle::Caption, "20k", freqX(20000), 736, kDim, Align::Right);
 
     // reduction strip
-    r.text(TextStyle::Label, "GAIN", 384, 720, kText, Align::Left, TextFx::Shadowed);
-    r.text(TextStyle::Label, "REDUCTION", 384, 756, kText, Align::Left, TextFx::Shadowed);
+    r.text(TextStyle::Label, "GAIN", 572, 838, kText, Align::Left, TextFx::Shadowed);
+    r.text(TextStyle::Label, "REDUCTION", 572, 874, kText, Align::Left, TextFx::Shadowed);
     for (int db : {0, 3, 6, 9, 12, 15, 18}) {
         const float x = kSnake.x + kSnake.w * static_cast<float>(db / kSnakeDb);
-        r.text(TextStyle::Caption, std::to_string(db), x + 6, 770, kText, Align::Center, TextFx::Shadowed);
+        r.text(TextStyle::Caption, std::to_string(db), x + 6, 888, kText, Align::Center, TextFx::Shadowed);
     }
 
     // the fixed part of each knob
@@ -203,7 +205,7 @@ void Panel::drawStatic(Renderer& r) const {
         knobPicture(r, k.light.b > 0.5f ? art::kKnobCyan : art::kKnobAmber, k, 0);
         for (int i = 0; i < kRingSegments; ++i) ringLight(r, k, i, kOff, false);
         if (k.id != ParamId::Input && k.id != ParamId::Output)
-            r.text(TextStyle::Label, upper(info(k.id).name), k.cx, 850, kText, Align::Center, TextFx::Shadowed);
+            r.text(TextStyle::Label, upper(info(k.id).name), k.cx, 968, kText, Align::Center, TextFx::Shadowed);
     }
 }
 
@@ -233,18 +235,18 @@ void Panel::draw(Renderer& r) const {
     // what the detector listens to: lit from the cutoff up
     {
         const float x = freqX(plain(ParamId::Cutoff));
-        r.fillRound({kPlot.x, 200, kPlot.w, 10}, 5, rgb8(0x1D242A), Blend::Over);
-        r.glow({x, 202, kPlot.right() - x, 6}, 3, 7, kCyan.withAlpha(0.45f));
-        r.fillRound({x, 200, kPlot.right() - x, 10}, 5, kCyan, Blend::Over);
-        flat(r, {x, 206, 3, 20}, kCyan);
+        r.fillRound({kPlot.x, 408, kPlot.w, 10}, 5, rgb8(0x1D242A), Blend::Over);
+        r.glow({x, 410, kPlot.right() - x, 6}, 3, 7, kCyan.withAlpha(0.45f));
+        r.fillRound({x, 408, kPlot.right() - x, 10}, 5, kCyan, Blend::Over);
+        flat(r, {x, 414, 3, 18}, kCyan);
     }
     {   // legend
         float x = kPlot.x + 18;
-        flat(r, {x, 242, 18, 18}, kCyan);
-        r.text(TextStyle::Caption, "INCOMING", x + 28, 260, kText, Align::Left, TextFx::Shadowed);
+        flat(r, {x, 446, 18, 18}, kCyan);
+        r.text(TextStyle::Caption, "INCOMING", x + 28, 464, kText, Align::Left, TextFx::Shadowed);
         x += 28 + r.textWidth(TextStyle::Caption, "INCOMING") + 30;
-        flat(r, {x, 242, 18, 18}, kAmber);
-        r.text(TextStyle::Caption, "PROCESSED", x + 28, 260, kText, Align::Left, TextFx::Shadowed);
+        flat(r, {x, 446, 18, 18}, kAmber);
+        r.text(TextStyle::Caption, "PROCESSED", x + 28, 464, kText, Align::Left, TextFx::Shadowed);
     }
 
     // level meters
@@ -309,7 +311,7 @@ void Panel::draw(Renderer& r) const {
     r.sprite(host_.normalized(ParamId::Bypass) >= 0.5 ? art::kPowerOff : art::kPowerOn, kPower);
     if (host_.standalone()) {
         buttonFace(r, kAudio, "AUDIO", false, false);
-        r.text(TextStyle::Value, host_.audioStatus(), kAudio.x - 24, 88, kInk, Align::Right, TextFx::Engraved, 690);
+        r.text(TextStyle::Value, host_.audioStatus(), kOutPanel.x - 24, 340, kText, Align::Right, TextFx::Shadowed, 560);
     }
 }
 

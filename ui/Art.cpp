@@ -47,7 +47,8 @@ std::shared_ptr<const Art> Art::load(const std::filesystem::path& dir, std::stri
 bool Art::upload(Renderer& r, std::string* error) const { return r.setParts(parts_, error); }
 
 bool Art::uploadPlate(Renderer& r, int width, int height, std::string* error) const {
-    const auto w = static_cast<std::uint32_t>(std::max(1, width)), h = static_cast<std::uint32_t>(std::max(1, height));
+    // no bigger than the graphics-memory budget allows; above that the card enlarges it a little
+    const auto w = static_cast<std::uint32_t>(std::clamp(width, 1, 3072)), h = static_cast<std::uint32_t>(std::clamp(height, 1, 1728));
     return r.setPanel(buildMips(w < plate_.width ? resizeSrgb(plate_, w, h) : plate_), error);
 }
 

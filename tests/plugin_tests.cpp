@@ -421,13 +421,13 @@ void window(IPluginFactory* f, const std::filesystem::path& picture) {
             ::GetClientRect(child, &r);
             ::SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
             const bool fits = size.getWidth() <= work.right - work.left && size.getHeight() <= work.bottom - work.top;
-            check(fits && r.right == size.getWidth() && r.bottom == size.getHeight() && std::abs(size.getWidth() * 1180 - size.getHeight() * 2200) < 2200, "zoom %.0f %%: %d x %d on a %ld x %ld desktop", static_cast<double>(z) * 100, size.getWidth(), size.getHeight(), work.right - work.left, work.bottom - work.top);
+            check(fits && r.right == size.getWidth() && r.bottom == size.getHeight() && std::fabs(static_cast<float>(size.getWidth()) / Panel::kW - static_cast<float>(size.getHeight()) / Panel::kH) * Panel::kW < 2, "zoom %.0f %%: %d x %d on a %ld x %ld desktop", static_cast<double>(z) * 100, size.getWidth(), size.getHeight(), work.right - work.left, work.bottom - work.top);
         }
         zoom->setContentScaleFactor(1.0f);
     }
     ViewRect odd(0, 0, 1000, 900);
     view->checkSizeConstraint(&odd);
-    check(std::abs(odd.getWidth() * 1180 - odd.getHeight() * 2200) < 2200, "dragging the window keeps its shape: 1000 x 900 becomes %d x %d", odd.getWidth(), odd.getHeight());
+    check(std::fabs(static_cast<float>(odd.getWidth()) / Panel::kW - static_cast<float>(odd.getHeight()) / Panel::kH) * Panel::kW < 2, "dragging the window keeps its shape: 1000 x 900 becomes %d x %d", odd.getWidth(), odd.getHeight());
     view->onSize(&odd);
     live(1500);
 

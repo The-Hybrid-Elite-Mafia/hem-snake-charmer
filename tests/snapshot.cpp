@@ -5,10 +5,12 @@
 #include "PanelWindow.hpp"
 #include "Sizing.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <memory>
+#include <vector>
 
 using namespace hsc;
 using namespace test;
@@ -57,7 +59,7 @@ int main(int argc, char** argv) {
         host.v.set(ParamId::Threshold, -10);
         PanelWindow win;
         std::string err;
-        if (check(win.openHidden(host, fonts, 1650, 885, &err), "panel open %s", err.c_str())) {
+        if (check(win.openHidden(host, fonts, 1650, 928, &err), "panel open %s", err.c_str())) {
             const float k = 1650 / Panel::kW;
             const auto changed = [&](const hc::ui::Image& a, const hc::ui::Image& b, const Rect& d, bool inside) {
                 std::size_t n = 0;
@@ -88,6 +90,58 @@ int main(int argc, char** argv) {
                 check(in > 300 && (elsewhere == 0 || m.id == ParamId::Cutoff), "%s: %zu pixels change on it, %zu elsewhere%s", info(m.id).name, in, elsewhere, m.id == ParamId::Cutoff ? " (the listening bar)" : "");
             }
         }
+    }
+
+    section("Steven's frame stays whole: badge and light bars");
+    {
+        const auto art = hc::ui::loadImageFile(fonts.parent_path() / "art" / "panel.jpg");
+        demo::Host host;
+        host.v.set(ParamId::Threshold, -14);
+        host.alone = true;
+        for (ParamId id : {ParamId::Listen, ParamId::Match, ParamId::Bypass}) host.v.set(id, 1);   // everything lit
+        PanelWindow win;
+        std::string err;
+        const int w = 1932, h = 1087;
+        if (check(art && win.openHidden(host, fonts, w, h, &err), "panel open %s", err.c_str())) {
+            const hc::ui::Image want = hc::ui::resizeSrgb(*art, static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h)), got = win.snapshot();
+            struct Part { const char* name; int x0, y0, x1, y1; };   // in the 3840 x 2160 picture
+            for (const Part& p : {Part{"crown badge", 1720, 0, 2120, 545}, Part{"top cyan bar", 650, 175, 1640, 235}, Part{"top orange bar", 2220, 175, 3200, 235}, Part{"left bars", 40, 540, 215, 1620},
+                                  Part{"right bars", 3625, 540, 3800, 1620}, Part{"bottom cyan bar", 440, 2020, 1225, 2130}, Part{"bottom orange bar", 2620, 2020, 3400, 2130}}) {
+                int worst = 0;
+                for (int y = p.y0 * h / 2160 + 1; y < p.y1 * h / 2160 - 1; ++y)
+                    for (int x = p.x0 * w / 3840 + 1; x < p.x1 * w / 3840 - 1; ++x)
+                        for (int c = 0; c < 3; ++c) {
+                            const auto X = static_cast<std::uint32_t>(x), Y = static_cast<std::uint32_t>(y);
+                            worst = std::max(worst, std::abs(want.at(X, Y)[c] - got.at(X, Y)[c]));
+                        }
+                check(worst <= 12, "%s: nothing on it, biggest difference from the art %d of 255", p.name, worst);
+            }
+        }
+    }
+
+    section("Button words against their face (7 : 1 is the strictest reading standard)");
+    for (const int w : {922, 1288}) {
+        demo::Host host;
+        PanelWindow win;
+        std::string err;
+        if (!check(win.openHidden(host, fonts, w, w * 1449 / 2576, &err), "panel open at %d wide %s", w, err.c_str())) continue;
+        for (ParamId id : {ParamId::Listen, ParamId::Match, ParamId::Bypass})
+            for (const bool on : {false, true}) {
+                host.v.set(id, on ? 1 : 0);
+                const hc::ui::Image img = win.snapshot();
+                const float k = static_cast<float>(w) / Panel::kW;
+                const Rect b = Panel::controlBox(id).inset(30);
+                std::vector<double> lum;
+                for (int y = static_cast<int>(b.y * k); y < static_cast<int>(b.bottom() * k); ++y)
+                    for (int x = static_cast<int>(b.x * k); x < static_cast<int>(b.right() * k); ++x) {
+                        const auto* c = img.at(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+                        lum.push_back(0.2126 * hc::ui::srgb8ToLinear(c[0]) + 0.7152 * hc::ui::srgb8ToLinear(c[1]) + 0.0722 * hc::ui::srgb8ToLinear(c[2]));
+                    }
+                std::sort(lum.begin(), lum.end());
+                const double dark = lum[lum.size() / 20], light = lum[lum.size() - 1 - lum.size() / 20], ratio = (light + 0.05) / (dark + 0.05);
+                check(ratio >= 7, "%d wide, %s %s: %.1f : 1", w, info(id).name, on ? "lit" : "off", ratio);
+                host.v.set(id, 0);
+            }
     }
     return summary("PICTURES");
 }

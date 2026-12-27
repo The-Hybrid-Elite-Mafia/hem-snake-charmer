@@ -1,5 +1,6 @@
 """Cuts and arranges Steven's own HEM art (read from The Hybrid Core's assets, never changed there) for this panel:
-  assets/panel.jpg  the empty plate: his Main-Faceplate frame, chrome and glass, his circuit board under dark glass
+  assets/panel.jpg  the empty plate: his whole HEM-Board frame pixel for pixel (badge, light bars, screws, vents), with dark
+                    gunmetal dividers and sunk windows over his circuit board
   assets/sheet.png  the moving parts: knobs split into a fixed skirt and a turning cap, buttons, power button, LED columns
                     (his), crown and snake (tools/art/make_art.py)
 No numbers, names or settings are in either picture. Usage: make_sheet.py <hybridcore/assets> <snake-art.png> <out folder>"""
@@ -9,82 +10,87 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 src, art, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
-P = 1.5                              # picture pixels per design unit
-W, H = 2200, 1180
-face = Image.open(src / 'faceplates/Main-Faceplate.png').convert('RGB')
+W, H = 2576, 1449                    # design units: the shape of his picture, so the frame is never stretched
 board = Image.open(src / 'faceplates/HEM-Board-4K.jpg').convert('RGB')
-K = W * P / 3840                     # faceplate pixel -> picture pixel
+PW, PH = board.size                  # his picture is used pixel for pixel
+P = PW / W                           # picture pixels per design unit
 px = lambda u: int(round(u * P))
+F = np.float32
+img = np.asarray(board, F).copy()
+yy, xx = np.mgrid[0:PH, 0:PW].astype(F); xx = (xx + .5) / P; yy = (yy + .5) / P
 
-def piece(box, size): return face.crop(tuple(int(v) for v in box)).resize((max(1, int(size[0])), max(1, int(size[1]))), Image.LANCZOS)
+# ---- shapes in design units: distance to a plate with cut corners, like his frame
+def plate_d(x, y, w, h, c):
+    X, Y = np.abs(xx - x - w / 2), np.abs(yy - y - h / 2)
+    return np.maximum(np.maximum(X - w / 2, Y - h / 2), (X + Y - (w / 2 + h / 2 - c)) * .7071)
+def paint(rgb, alpha, d): global img; img = img * (1 - alpha[..., None]) + rgb * alpha[..., None]
+def cover(d): return np.clip(.5 - d * P / 1.2, 0, 1)
 
-plate = Image.new('RGB', (px(W), px(H)))
-PW, PH = plate.size
-# ---- header bar: top edge, stretched brushed middle, seam with the blue light
-top, mid, seam = 60, 178, 226
-y1, y3 = round(top * K), px(152); y2 = y3 - round((seam - mid) * K)
-f2 = face.copy()
-sock = face.crop((250, 0, 420, 226)).transpose(Image.FLIP_LEFT_RIGHT); 
-sm = Image.new('L', (170, 156), 0); sm.paste(255, (12, 0, 150, 156)); sm = sm.filter(ImageFilter.GaussianBlur(5)); f2.paste(sock.crop((0, 40, 170, 196)), (78, 40), sm)   # no empty socket in the bar
-def slab(img, a, b, ya, yb): plate.paste(img.crop((0, a, 3840, b)).resize((PW, yb - ya), Image.LANCZOS), (0, ya))
-slab(f2, 0, top, 0, y1); slab(f2, top, mid, y1, y2); slab(f2, mid, seam, y2, y3)
-# ---- body: his bottom bar grown to the full height (the brushed middle repeats mirrored), his lit edges left and right
-b0, b1, b2, b3 = 1962, 2010, 2070, 2160
-yb1 = y3 + round((b1 - b0) * K); yb2 = PH - round((b3 - b2) * K)
-slab(face, b2, b3, yb2, PH)
-band = face.crop((0, b1, 3840, b2)).resize((PW, round((b2 - b1) * K)), Image.LANCZOS)
-flip = band.transpose(Image.FLIP_TOP_BOTTOM); y, n = yb1, 0
-while y < yb2: 
-    t = band if n % 2 == 0 else flip; plate.paste(t.crop((0, 0, PW, min(t.height, yb2 - y))), (0, y)); y += t.height; n += 1
-slab(face, b0, b1, y3, yb1)
-edge = 62
-for x0, dx in ((0, 0), (3840 - edge, PW - round(edge * K))):
-    plate.paste(piece((x0, 226, x0 + edge, 2070), (round(edge * K), yb2 - y3)), (dx, y3))
-# ---- windows: his glass display with its chrome bezel, cut in nine
-gx, gy, gw, gh, gc = 2627, 235, 1126, 218, 62
-def window(x, y, w, h, scale, fill=None, dark=0.0):
-    X, Y, Wd, Hd, c = px(x), px(y), px(w), px(h), max(2, round(gc * K * scale))
-    xs, ys = (0, c, Wd - c, Wd), (0, c, Hd - c, Hd)
-    sx, sy = (gx, gx + gc, gx + gw - gc, gx + gw), (gy, gy + gc, gy + gh - gc, gy + gh)
-    tile = Image.new('RGB', (Wd, Hd))
-    for j in range(3):
-        for i in range(3): tile.paste(piece((sx[i], sy[j], sx[i + 1], sy[j + 1]), (xs[i + 1] - xs[i], ys[j + 1] - ys[j])), (xs[i], ys[j]))
-    m = round(31 * K * scale); yy, xx = np.mgrid[0:Hd, 0:Wd].astype(np.float32)
-    def rounded(inset, r, soft):
-        qx = np.abs(xx - Wd / 2 + .5) - (Wd / 2 - inset - r); qy = np.abs(yy - Hd / 2 + .5) - (Hd / 2 - inset - r)
-        d = np.hypot(np.clip(qx, 0, None), np.clip(qy, 0, None)) + np.minimum(np.maximum(qx, qy), 0) - r
-        return np.clip(.5 - d / soft, 0, 1)
-    r = max(2, 24 * K * scale)
-    inside = rounded(m, r, 1.5)
-    a = np.asarray(tile, np.float32)
-    if fill is None: f = np.zeros_like(a) + np.array([7, 9, 12], np.float32); f += (1 - yy / Hd)[..., None]**3 * 9
-    else: f = np.asarray(fill, np.float32) * (1 - dark)
-    shade = np.clip(rounded(m, r, 34 * scale * 2) * 1.6 - .55, .25, 1)[..., None]          # the edge throws a shadow into the well
-    f = f * shade
-    res = a * (1 - inside[..., None]) + f * inside[..., None]
-    old = np.asarray(plate.crop((X, Y, X + Wd, Y + Hd)), np.float32)
-    o = rounded(1, 47 * K * scale, 1.5)[..., None]
-    plate.paste(Image.fromarray((old * (1 - o) + res * o + .5).clip(0, 255).astype(np.uint8)), (X, Y))
+# ---- dark gunmetal, brushed: fine horizontal grain, light from the top-left, a breath of cyan left and orange right
+rng = np.random.default_rng(7)
+def grain(n, blur):
+    g = Image.fromarray((rng.random((PH, PW // 8)) * 255).astype(np.uint8)).resize((PW, PH), Image.BICUBIC).filter(ImageFilter.BoxBlur((blur, 0)))
+    g = np.asarray(g, F); return (g - g.mean()) / g.std() * n
+metal = 50 + grain(3.2, 60) + grain(2.0, 14) + 9 * np.cos((xx - 520) / 210) * np.cos(xx / 97 + 1)
+metal = metal[..., None] * np.array([.95, 1.0, 1.07], F)
+metal += np.clip(1 - xx / 700, 0, 1)[..., None] * np.array([-3, 5, 8], F) + np.clip((xx - 1876) / 700, 0, 1)[..., None] * np.array([10, 2, -6], F)
+def lit_edge(d, width, sign):
+    """Machined bevel: how much light its slope catches (+ towards the top-left)."""
+    gy, gx = np.gradient(d, 1 / P)
+    slope = (-.55 * gx - .80 * gy) * sign
+    return slope * np.clip(1 - np.abs(d + width / 2) / (width / 2), 0, 1)
+def gunmetal(d, bevel=7):
+    drop = np.clip(1 - np.clip(np.roll(np.roll(d, px(5), 0), px(3), 1), 0, None) / 8, 0, 1) * .75      # its shadow on the board
+    paint(np.zeros(3, F), drop * (d > 0) * (d < 8), d)
+    e = lit_edge(d, bevel, 1)
+    c = metal + np.clip(e, 0, 1)[..., None] * np.array([118, 124, 132], F) + np.clip(e, -1, 0)[..., None] * 34
+    line = np.clip(1 - np.abs(d + bevel + .8) / .9, 0, 1); c = c * (1 - .55 * line[..., None])
+    paint(c, cover(d), d)
+def window(x, y, w, h, c=16, fill=None, rim=5.0):
+    """A sunk glass window in a machined rim: lit at the bottom-right, dark at the top-left."""
+    d = plate_d(x, y, w, h, c)
+    e = lit_edge(d, rim, -1)
+    r = metal * .55 + np.clip(e, 0, 1)[..., None] * np.array([120, 128, 138], F) + np.clip(e, -1, 0)[..., None] * 26 + 16
+    paint(r, cover(d), d)
+    i = d + rim
+    f = (np.array([7, 9, 12], F) + 7 * np.clip(1 - (yy - y) / h, 0, 1)[..., None]**3) if fill is None else fill
+    f = f * np.clip(.35 - np.clip(i, None, 0) / min(26, h * .25), .35, 1)[..., None]
+    paint(f, cover(i), i)
+
+DX, DY = 188, 118                    # where the 2200-wide panel sits inside his frame
+clean = img.copy()
 # the board is calm (darker, soft-edged) wherever live text will stand
 QUIET = [(456, 820, 150, 36), (738, 820, 188, 36), (1276, 820, 80, 36), (1466, 820, 116, 36), (1690, 820, 84, 36), (376, 690, 190, 74), (680, 748, 860, 26)]
 for ox in (44, 1864): QUIET += [(ox + 112, 268, 68, 496), (ox + 18, 782, 86, 84), (ox + 98, 184, 96, 34)]
-# his circuit board, one continuous piece behind the lower windows
-bd = board.crop((560, 690, 560 + int(1170 * 2112 / 968), 1860)).resize((px(2112), px(968)), Image.LANCZOS)
-q = Image.new('L', bd.size, 255)
-for (x, y, w, h) in QUIET: q.paste(40, (px(x - 44), px(y - 172), px(x - 44 + w), px(y - 172 + h)))
-q = np.asarray(q.filter(ImageFilter.GaussianBlur(px(7))), np.float32)[..., None] / 255
-bd = Image.fromarray((np.asarray(bd, np.float32) * q + np.array([5, 9, 11]) * (1 - q)).astype(np.uint8))
-under = lambda x, y, w, h: bd.crop((px(x - 44), px(y - 172), px(x - 44) + px(w), px(y - 172) + px(h)))
-DARK = .30
-for r in ((44, 172, 292, 968), (1864, 172, 292, 968), (356, 806, 1488, 334), (356, 666, 1488, 122)): window(*r, .80, under(*r), DARK if r[3] != 122 else .60)
-window(356, 172, 1488, 476, .80)
-window(60, 31, 650, 102, .72)                                                                  # name plate
-window(1636, 686, 186, 82, .50)                                                                # reduction number
-for cx in (190, 528, 832, 1316, 1524, 1732, 2010): window(cx - 88, 1078, 176, 50, .42)
+QUIET += [(1305, 194, 530, 38)]                                     # the standalone's audio line, above the spectrum
+q = Image.new('L', (PW, PH), 255)
+for (x, y, w, h) in QUIET: q.paste(40, (px(x + DX), px(y + DY), px(x + DX + w), px(y + DY + h)))
+q = np.asarray(q.filter(ImageFilter.GaussianBlur(px(7))), F)[..., None] / 255
+under = lambda dark: (clean * q + np.array([5, 9, 11], F) * (1 - q)) * (1 - dark)
+
+side = [(44 + DX, 290, 292, 968), (1864 + DX, 290, 292, 968)]
+strip, deck, screen = (356 + DX, 784, 1488, 122), (356 + DX, 924, 1488, 334), (356 + DX, 384, 1488, 382)
+# the gunmetal dividers: one piece around all the lower windows, cut away under the badge
+G = 10
+img = np.where((yy > 290)[..., None] & (yy < 372)[..., None] & (xx > 1460)[..., None], clean * q, clean)
+body = np.minimum(np.minimum(plate_d(side[0][0] - G, 290 - G, 292 + 2 * G, 968 + 2 * G, 24), plate_d(side[1][0] - G, 290 - G, 292 + 2 * G, 968 + 2 * G, 24)),
+                  plate_d(300 + DX, 384 - G, 1600, 874 + 2 * G, 0))
+gunmetal(body)
+for r in side: window(*r, 18, under(.12))
+window(*deck, 18, under(.12)); window(*strip, 14, under(.45)); window(*screen, 18)
+# header: two gunmetal plates, with the badge free between them
+for r in ((226, 172, 716, 103), (1634, 172, 716, 103)): gunmetal(plate_d(*r, 22), 6)
+window(240, 181, 688, 85, 16)
+window(1636 + DX, 686 + DY, 186, 82, 12, None, 3.5)
+for cx in (190, 528, 832, 1316, 1524, 1732, 2010): window(cx - 88 + DX, 1078 + DY, 176, 50, 9, None, 3)
 for x in (148, 1968):
-    for y in (780, 826): window(x, y, 170, 42, .36)
-plate = plate.filter(ImageFilter.UnsharpMask(.8, 40, 2))
-plate.save(out / 'panel.jpg', quality=94, subsampling=0, optimize=True)
+    for y in (780, 826): window(x + DX, y + DY, 170, 42, 8, None, 3)
+plate = Image.fromarray((img + .5).clip(0, 255).astype(np.uint8))
+# the badge, the light bars and the frame must be his, untouched
+KEEP = dict(badge=(1655, 0, 2170, 550), top_cyan=(640, 170, 1640, 240), top_orange=(2210, 170, 3210, 240), left=(0, 0, 240, 2160), right=(3600, 0, 3840, 2160),
+            bottom=(0, 1912, 3840, 2160), top=(0, 0, 3840, 240))
+for name, b in KEEP.items(): assert np.array_equal(np.asarray(plate.crop(b)), np.asarray(board.crop(b))), name + ' is covered'
+plate.save(out / 'panel.jpg', quality=95, subsampling=0, optimize=True)
 
 # ================================================ parts =================================================
 part = lambda n: Image.open(src / 'parts' / (n + '.png')).convert('RGBA')
@@ -115,6 +121,11 @@ def knob(name):
     f = lambda z: Image.fromarray(z.clip(0, 255).astype(np.uint8), 'RGBA')
     return f(base), f(cap)
 def swapped(img): r, g, b, a = img.split(); return Image.merge('RGBA', (b, g, r, a))   # amber light -> cyan light, cyan -> amber
+def clear(img, colour):   # a lit face is even and bright, so the name on it is easy to read; its rim stays as he made it
+    yy, xx = np.mgrid[0:128, 0:128].astype(np.float32)
+    v = np.clip(1.06 - .20 * (yy - 26) / 76, 0, 1.1)[..., None] * np.array(colour, np.float32)
+    f = Image.fromarray(np.dstack([v.clip(0, 255), np.full((128, 128), 255)]).astype(np.uint8), 'RGBA')
+    m = Image.new('L', (128, 128), 0); m.paste(235, (33, 33, 95, 95)); return Image.composite(f, img, m.filter(ImageFilter.GaussianBlur(2)))
 def amber(img):   # only the light in the middle changes colour, the metal frame stays his
     r, g, b, a = swapped(img).split(); lit = Image.merge('RGBA', (r, g.point(lambda v: int(v * .74)), b, a))
     m = Image.new('L', img.size, 0); m.paste(255, (24, 24, 104, 104)); return Image.composite(lit, part('square-off'), m.filter(ImageFilter.GaussianBlur(3)))
@@ -123,7 +134,7 @@ for n in ('knob-cyan', 'knob-amber'):
     b, c = knob(n); put(b, x, 8); put(c, x + 264, 8); x += 528
 x = 540
 for i in (part('power-on'), part('power-off')): put(i, x, 272); x += 200
-for i in (part('square-on'), part('square-off'), amber(part('square-on'))): put(i, x, 272); x += 136
+for i in (clear(part('square-on'), (70, 228, 255)), part('square-off'), clear(amber(part('square-on')), (255, 178, 52))): put(i, x, 272); x += 136
 on, off = part('led-column-on'), part('led-column-off')
 for i in (off, on, swapped(on)): put(i, x, 272); x += 104
 sheet.save(out / 'sheet.png', optimize=True)

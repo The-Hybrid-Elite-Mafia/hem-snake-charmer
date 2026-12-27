@@ -31,7 +31,7 @@ public:
 
 class Panel {
 public:
-    static constexpr float kW = 2200.0f, kH = 1180.0f;   // design units; 0.5 pixel each at 100 % zoom
+    static constexpr float kW = 2576.0f, kH = 1449.0f;   // the shape of the HEM board picture; design units; 0.5 pixel each at 100 % zoom
     static constexpr float kScale100 = 0.5f;
 
     explicit Panel(PanelHost& host) : host_(host) {}
