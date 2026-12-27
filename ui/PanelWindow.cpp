@@ -108,6 +108,7 @@ void PanelWindow::input() {
 
 void PanelWindow::frame() {
     if (!open_ || busy_) return;
+    if (std::chrono::steady_clock::now() < next_) return;   // slow graphics: leave the host at least half the time
     busy_ = true;
     if (editEnd_ != EditEnd::None) closeEdit(editEnd_ == EditEnd::Keep);
     input();
@@ -125,6 +126,8 @@ void PanelWindow::frame() {
     if (const auto request = panel_->takeTypeRequest()) openEdit(*request);
     const bool audio = panel_->takeAudioClick();
     busy_ = false;
+    const auto done = std::chrono::steady_clock::now();
+    next_ = done + (done - now);
     if (audio && onAudioButton) onAudioButton();
 }
 

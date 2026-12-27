@@ -6,8 +6,20 @@ function Publish([string]$t, [string]$text) {
     Write-Host "::notice title=$($t.Replace(':', '%3A').Replace(',', '%2C'))::$e"
 }
 if (-not (Get-Command $Exe -ErrorAction SilentlyContinue)) { Publish "$Title FAILED" "$Exe does not exist"; exit 1 }
-$out = & $Exe @ArgList 2>&1 | ForEach-Object { "$_" }
-$code = $LASTEXITCODE; if ($null -eq $code) { $code = 0 }
+if ($Build -or $ArgList -contains '-ExecutionPolicy') {
+    $out = & $Exe @ArgList 2>&1 | ForEach-Object { "$_" }
+    $code = $LASTEXITCODE; if ($null -eq $code) { $code = 0 }
+} else {   # tests: five minutes at most, and whatever was printed until then is kept
+    $log = Join-Path $env:RUNNER_TEMP "$Title.log"
+    $quoted = $ArgList | ForEach-Object { if ($_ -match '\s' -and $_ -notmatch '"') { "`"$_`"" } else { $_ } }
+    $a = @{ FilePath = $Exe; NoNewWindow = $true; PassThru = $true; RedirectStandardOutput = $log; RedirectStandardError = "$log.err" }
+    if ($quoted) { $a.ArgumentList = $quoted }
+    $p = Start-Process @a
+    $null = $p.Handle
+    if ($p.WaitForExit(300000)) { $code = $p.ExitCode } else { $p.Kill($true); $code = 124 }
+    $out = @(Get-Content $log -Encoding utf8) + @(Get-Content "$log.err" -Encoding utf8)
+    if ($code -eq 124) { $out += 'FAIL  stopped after five minutes' }
+}
 $out | ForEach-Object { Write-Host $_ }
 if ($Build) {
     $strip = { ($_ -replace '\s*\[[^\]]*\.vcxproj.*\]\s*$', '').Trim() }

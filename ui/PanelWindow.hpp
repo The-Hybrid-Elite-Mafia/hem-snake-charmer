@@ -57,7 +57,7 @@ private:
     std::optional<hc::ui::FontSet> fonts_;
     hc::ui::Canvas    canvas_;
     std::unique_ptr<Panel> panel_;
-    std::chrono::steady_clock::time_point last_{};
+    std::chrono::steady_clock::time_point last_{}, next_{};
     int   w_ = 0, h_ = 0;
     float fontScale_ = 0;
     bool  open_ = false, child_ = false, busy_ = false;

@@ -24,8 +24,7 @@ jobs:
         run: tools\ci\report.ps1 -Title "configure" -Build -Exe cmake -ArgList '-S','.','-B','build','-G','Visual Studio 17 2022','-A','x64',"-DHC_ASIO_SDK_DIR=${{ github.workspace }}/asiosdk/sdk"
 
       - name: Licenses of what is fetched
-        run: |
-          tools\ci\report.ps1 -Title "licenses" -Exe pwsh -ArgList '-NoProfile','-Command','"--- VST3 SDK"; Get-Content build\_deps\vst3sdk-src\LICENSE.txt -TotalCount 30; "--- ASIO SDK"; Get-Content asiosdk\sdk\LICENSE.txt -TotalCount 40; "--- Hybrid Core"; git -C build\_deps\hybridcore-src rev-parse HEAD'
+        run: tools\ci\report.ps1 -Title "licenses" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\licenses.ps1'
 
       - name: Build
         run: tools\ci\report.ps1 -Title "build" -Build -Exe cmake -ArgList '--build','build','--config','Release','--parallel'
@@ -38,6 +37,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Engine tests
+        timeout-minutes: 6
         run: tools\ci\report.ps1 -Title "engine" -Exe "$env:BIN\engine_tests.exe"
 
       - name: Windows input bridge tests
@@ -49,14 +49,17 @@ jobs:
         run: tools\ci\report.ps1 -Title "validator" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\validate.ps1'
 
       - name: Plugin tests
+        timeout-minutes: 6
         if: always()
         run: tools\ci\report.ps1 -Title "plugin" -Exe "$env:BIN\plugin_tests.exe" -ArgList 'build\VST3\Release\HEM Snake Charmer.vst3','pictures\plugin_window.png'
 
       - name: Panel at every zoom
+        timeout-minutes: 6
         if: always()
         run: tools\ci\report.ps1 -Title "pictures" -Exe "$env:BIN\snapshot.exe" -ArgList "$env:BIN\fonts",'pictures'
 
       - name: Standalone
+        timeout-minutes: 6
         if: always()
         run: tools\ci\report.ps1 -Title "standalone" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\standalone.ps1','-Bin',"$env:BIN",'-Pictures','pictures'
 

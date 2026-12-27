@@ -29,6 +29,7 @@ inline bool check(bool ok, const char* fmt, ...) {
     std::vprintf(fmt, a);
     va_end(a);
     std::printf("\n");
+    std::fflush(stdout);
     return ok;
 }
 

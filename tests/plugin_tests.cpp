@@ -354,7 +354,7 @@ void window(IPluginFactory* f, const std::filesystem::path& picture) {
             float* io[2] = {l, r};
             c.process<float>(io, io, 2, 512, &ch);
             MSG m;
-            while (::PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) { ::TranslateMessage(&m); ::DispatchMessageW(&m); }
+            for (int k = 0; k < 20 && ::PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE); ++k) { ::TranslateMessage(&m); ::DispatchMessageW(&m); }
             ::Sleep(8);
         }
     };
