@@ -146,7 +146,8 @@ Rect Panel::controlBox(ParamId id) {
 
 // ---- what never moves -----------------------------------------------------------------------------------------
 void Panel::drawStatic(Renderer& r) const {
-    r.panel({0, 0, kW, kH});
+    const float px = r.pixelSize();      // whole pixels, the size the plate was made for: his picture is never resampled twice
+    r.panel({0, 0, std::round(kW / px) * px, std::round(kH / px) * px});
 
     // name plate
     r.sprite(art::kCrown, {254, 172, 102, 102});

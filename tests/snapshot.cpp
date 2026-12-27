@@ -104,6 +104,7 @@ int main(int argc, char** argv) {
         const int w = 1932, h = 1087;
         if (check(art && win.openHidden(host, fonts, w, h, &err), "panel open %s", err.c_str())) {
             const hc::ui::Image want = hc::ui::resizeSrgb(*art, static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h)), got = win.snapshot();
+            hc::ui::writePng(out / "buttons_lit.png", got);
             struct Part { const char* name; int x0, y0, x1, y1; };   // in the 3840 x 2160 picture
             for (const Part& p : {Part{"crown badge", 1720, 0, 2120, 545}, Part{"top cyan bar", 650, 175, 1640, 235}, Part{"top orange bar", 2220, 175, 3200, 235}, Part{"left bars", 40, 540, 215, 1620},
                                   Part{"right bars", 3625, 540, 3800, 1620}, Part{"bottom cyan bar", 440, 2020, 1225, 2130}, Part{"bottom orange bar", 2620, 2020, 3400, 2130}}) {
