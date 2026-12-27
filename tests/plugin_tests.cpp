@@ -380,10 +380,12 @@ void window(IPluginFactory* f, const std::filesystem::path& picture) {
         twice(Panel::controlBox(id));
         check(after != before && c.shown(id) == info(id).start, "%s: dragged from %s to %s, double-click brings it back to %s", info(id).name, formatValue(info(id), before).c_str(), formatValue(info(id), after).c_str(), formatValue(info(id), c.shown(id)).c_str());
         twice(Panel::readoutBox(id));
+        for (int k = 0; k < 40 && !::GetWindow(child, GW_CHILD); ++k) live(25);   // software graphics here: up to a second
         HWND box = ::GetWindow(child, GW_CHILD);
         const char* typed = id == ParamId::Cutoff ? "4.2k" : id == ParamId::Pan ? "25 L" : id == ParamId::Mix ? "80" : "-9";
         if (box) { ::SetWindowTextA(box, typed); ::SendMessageW(box, WM_KEYDOWN, VK_RETURN, 0); }
-        live(120);
+        for (int k = 0; k < 40 && ::GetWindow(child, GW_CHILD); ++k) live(25);
+        live(60);
         const double want = *parseValue(info(id), typed);
         check(box && c.shown(id) == want && !::GetWindow(child, GW_CHILD), "%s: double-click the number, type \"%s\", get %s", info(id).name, typed, formatValue(info(id), c.shown(id)).c_str());
     }

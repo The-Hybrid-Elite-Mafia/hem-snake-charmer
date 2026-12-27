@@ -117,14 +117,14 @@ void PanelWindow::input() {
 
 void PanelWindow::frame() {
     if (!open_ || busy_) return;
-    if (std::chrono::steady_clock::now() < next_) return;   // slow graphics: leave the host at least half the time
     busy_ = true;
     if (editEnd_ != EditEnd::None) closeEdit(editEnd_ == EditEnd::Keep);
     input();
     const auto now = std::chrono::steady_clock::now();
+    const bool paint = now >= next_;   // slow graphics: clicks are always taken at once, only drawing waits, so the host keeps at least half the time
     panel_->update(std::clamp(std::chrono::duration<double>(now - last_).count(), 0.0, 0.5));
     last_ = now;
-    if (::IsWindowVisible(handle())) {
+    if (paint && ::IsWindowVisible(handle())) {
         window_.makeCurrent();
         renderer_.beginFrame(canvas_);
         panel_->draw(renderer_);
@@ -135,8 +135,10 @@ void PanelWindow::frame() {
     if (const auto request = panel_->takeTypeRequest()) openEdit(*request);
     const bool audio = panel_->takeAudioClick();
     busy_ = false;
-    const auto done = std::chrono::steady_clock::now();
-    next_ = done + (done - now);
+    if (paint) {
+        const auto done = std::chrono::steady_clock::now();
+        next_ = done + (done - now);
+    }
     if (audio && onAudioButton) onAudioButton();
 }
 
