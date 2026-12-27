@@ -5,6 +5,7 @@ function Publish([string]$t, [string]$text) {
     $e = $text.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
     Write-Host "::notice title=$($t.Replace(':', '%3A').Replace(',', '%2C'))::$e"
 }
+if (-not (Get-Command $Exe -ErrorAction SilentlyContinue)) { Publish "$Title FAILED" "$Exe does not exist"; exit 1 }
 $out = & $Exe @ArgList 2>&1 | ForEach-Object { "$_" }
 $code = $LASTEXITCODE; if ($null -eq $code) { $code = 0 }
 $out | ForEach-Object { Write-Host $_ }

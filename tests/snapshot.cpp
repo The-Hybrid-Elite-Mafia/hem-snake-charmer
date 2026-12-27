@@ -34,7 +34,8 @@ int main(int argc, char** argv) {
             host.alone = zoom == 125;
             PanelWindow win;
             std::string err;
-            if (!check(win.openHidden(host, fonts, w, h, &err), "%d x %d at %d %%: drawn %s", s.w, s.h, zoom, err.c_str())) continue;
+            const bool ok = win.openHidden(host, fonts, w, h, &err);
+            if (!check(ok, "%d x %d at %d %%: drawn %s", s.w, s.h, zoom, err.c_str())) continue;
             demo::sing(e, *win.panel());
             const hc::ui::Image img = win.snapshot();
             char name[64];

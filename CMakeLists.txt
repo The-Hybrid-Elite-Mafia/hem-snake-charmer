@@ -80,7 +80,8 @@ add_executable(bridge_tests tests/bridge_tests.cpp)
 target_include_directories(bridge_tests PRIVATE tests app)
 target_link_libraries(bridge_tests PRIVATE hc::build_flags hc::core)
 
-add_executable(plugin_tests tests/plugin_tests.cpp tests/MemoryHook.cpp ${HSC_PLUGIN_SOURCES})
+add_executable(plugin_tests tests/plugin_tests.cpp tests/MemoryHook.cpp ${HSC_PLUGIN_SOURCES}
+    "${vst3sdk_SOURCE_DIR}/public.sdk/source/common/memorystream.cpp")
 target_include_directories(plugin_tests PRIVATE tests plugin)
 target_include_directories(plugin_tests SYSTEM PRIVATE "${vst3sdk_SOURCE_DIR}")
 target_compile_definitions(plugin_tests PRIVATE HSC_VERSION="${PROJECT_VERSION}")
