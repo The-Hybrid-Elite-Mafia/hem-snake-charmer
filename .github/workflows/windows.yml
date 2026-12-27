@@ -66,7 +66,7 @@ jobs:
       # Only after Steven has said the look is good.
       - name: Installer
         if: contains(github.event.head_commit.message, '[installer]')
-        run: tools\ci\report.ps1 -Title "installer" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\installer.ps1'
+        run: tools\ci\report.ps1 -Title "installer" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\installer-build.ps1'
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -80,4 +80,33 @@ jobs:
         with:
           name: installer
           path: installer/output/*.exe
-          retention-days: 30
+          if-no-files-found: error
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v4
+        if: contains(github.event.head_commit.message, '[installer]')
+        with:
+          name: kit
+          path: kit
+          retention-days: 1
+
+  # A second, fresh PC that never saw the build: install, open, update, uninstall, and nothing else touched.
+  installer:
+    name: Setup.exe on a clean PC
+    needs: windows
+    if: contains(github.event.head_commit.message, '[installer]')
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: got
+      - name: Install, open, update, uninstall
+        run: tools\ci\report.ps1 -Title "installer" -Minutes 30 -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\installer-test.ps1','-Setup','got\installer\HEM-Snake-Charmer-Setup.exe','-Kit','got\kit','-Pictures','pictures'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installed-pictures
+          path: pictures
+          retention-days: 14

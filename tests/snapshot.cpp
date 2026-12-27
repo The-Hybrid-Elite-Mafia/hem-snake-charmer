@@ -93,18 +93,18 @@ int main(int argc, char** argv) {
     }
 
     section("Steven's frame stays whole: badge and light bars");
-    {
-        const auto art = hc::ui::loadImageFile(fonts.parent_path() / "art" / "panel.jpg");
+    for (const bool alone : {false, true}) {
+        const auto art = hc::ui::loadImageFile(fonts.parent_path() / "art" / (alone ? "panel-standalone.jpg" : "panel.jpg"));
         demo::Host host;
         host.v.set(ParamId::Threshold, -14);
-        host.alone = true;
+        host.alone = alone;
         for (ParamId id : {ParamId::Listen, ParamId::Match, ParamId::Bypass}) host.v.set(id, 1);   // everything lit
         PanelWindow win;
         std::string err;
         const int w = 1932, h = 1087;
         if (check(art && win.openHidden(host, fonts, w, h, &err), "panel open %s", err.c_str())) {
             const hc::ui::Image want = hc::ui::resizeSrgb(*art, static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h)), got = win.snapshot();
-            hc::ui::writePng(out / "buttons_lit.png", got);
+            hc::ui::writePng(out / (alone ? "buttons_lit_standalone.png" : "buttons_lit.png"), got);
             struct Part { const char* name; int x0, y0, x1, y1; };   // in the 3840 x 2160 picture
             for (const Part& p : {Part{"crown badge", 1720, 0, 2120, 545}, Part{"top cyan bar", 650, 175, 1640, 235}, Part{"top orange bar", 2220, 175, 3200, 235}, Part{"left bars", 40, 540, 215, 1620},
                                   Part{"right bars", 3625, 540, 3800, 1620}, Part{"bottom cyan bar", 440, 2020, 1225, 2130}, Part{"bottom orange bar", 2620, 2020, 3400, 2130}}) {
@@ -115,7 +115,7 @@ int main(int argc, char** argv) {
                             const auto X = static_cast<std::uint32_t>(x), Y = static_cast<std::uint32_t>(y);
                             worst = std::max(worst, std::abs(want.at(X, Y)[c] - got.at(X, Y)[c]));
                         }
-                check(worst <= 12, "%s: nothing on it, biggest difference from the art %d of 255", p.name, worst);
+                check(worst <= 12, "%s, %s: nothing on it, biggest difference from the art %d of 255", alone ? "standalone" : "plugin", p.name, worst);
             }
         }
     }

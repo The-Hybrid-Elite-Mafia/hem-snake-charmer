@@ -1,9 +1,9 @@
 """Cuts and arranges Steven's own HEM art (read from The Hybrid Core's assets, never changed there) for this panel:
   assets/panel.jpg  the empty plate: his whole HEM-Board frame pixel for pixel (badge, light bars, screws, vents), with dark
-                    gunmetal dividers and sunk windows over his circuit board
+                    gunmetal dividers and sunk windows over his circuit board; panel-standalone.jpg has room for AUDIO
   assets/sheet.png  the moving parts: knobs split into a fixed skirt and a turning cap, buttons, power button, LED columns
                     (his), crown and snake (tools/art/make_art.py)
-No numbers, names or settings are in either picture. Usage: make_sheet.py <hybridcore/assets> <snake-art.png> <out folder>"""
+No numbers, names or settings are in any picture. Usage: make_sheet.py <hybridcore/assets> <snake-art.png> <out folder>"""
 import sys
 from pathlib import Path
 import numpy as np
@@ -72,25 +72,27 @@ side = [(44 + DX, 290, 292, 968), (1864 + DX, 290, 292, 968)]
 strip, deck, screen = (356 + DX, 784, 1488, 122), (356 + DX, 924, 1488, 334), (356 + DX, 384, 1488, 382)
 # the gunmetal dividers: one piece around all the lower windows, cut away under the badge
 G = 10
-img = np.where((yy > 290)[..., None] & (yy < 372)[..., None] & (xx > 1460)[..., None], clean * q, clean)
-body = np.minimum(np.minimum(plate_d(side[0][0] - G, 290 - G, 292 + 2 * G, 968 + 2 * G, 24), plate_d(side[1][0] - G, 290 - G, 292 + 2 * G, 968 + 2 * G, 24)),
-                  plate_d(300 + DX, 384 - G, 1600, 874 + 2 * G, 0))
-gunmetal(body)
-for r in side: window(*r, 18, under(.12))
-window(*deck, 18, under(.12)); window(*strip, 14, under(.45)); window(*screen, 18)
-# header: two gunmetal plates, with the badge free between them
-for r in ((226, 172, 716, 103), (1634, 172, 716, 103)): gunmetal(plate_d(*r, 22), 6)
-window(240, 181, 688, 85, 16)
-window(1636 + DX, 686 + DY, 186, 82, 12, None, 3.5)
-for cx in (190, 528, 832, 1316, 1524, 1732, 2010): window(cx - 88 + DX, 1078 + DY, 176, 50, 9, None, 3)
-for x in (148, 1968):
-    for y in (780, 826): window(x + DX, y + DY, 170, 42, 8, None, 3)
-plate = Image.fromarray((img + .5).clip(0, 255).astype(np.uint8))
-# the badge, the light bars and the frame must be his, untouched
-KEEP = dict(badge=(1655, 0, 2170, 550), top_cyan=(640, 170, 1640, 240), top_orange=(2210, 170, 3210, 240), left=(0, 0, 240, 2160), right=(3600, 0, 3840, 2160),
-            bottom=(0, 1912, 3840, 2160), top=(0, 0, 3840, 240))
-for name, b in KEEP.items(): assert np.array_equal(np.asarray(plate.crop(b)), np.asarray(board.crop(b))), name + ' is covered'
-plate.save(out / 'panel.jpg', quality=95, subsampling=0, optimize=True)
+# the plugin's plate ends at MATCH; the standalone's is longer, for its AUDIO button, and has a calm spot for its audio line
+for name, left, alone in (('panel.jpg', 1830, False), ('panel-standalone.jpg', 1634, True)):
+    img = np.where((yy > 290)[..., None] & (yy < 372)[..., None] & (xx > 1460)[..., None], clean * q, clean) if alone else clean.copy()
+    body = np.minimum(np.minimum(plate_d(side[0][0] - G, 290 - G, 292 + 2 * G, 968 + 2 * G, 24), plate_d(side[1][0] - G, 290 - G, 292 + 2 * G, 968 + 2 * G, 24)),
+                      plate_d(300 + DX, 384 - G, 1600, 874 + 2 * G, 0))
+    gunmetal(body)
+    for r in side: window(*r, 18, under(.12))
+    window(*deck, 18, under(.12)); window(*strip, 14, under(.45)); window(*screen, 18)
+    # header: two gunmetal plates, with the badge free between them
+    for r in ((226, 172, 716, 103), (left, 172, 2350 - left, 103)): gunmetal(plate_d(*r, 22), 6)
+    window(240, 181, 688, 85, 16)
+    window(1636 + DX, 686 + DY, 186, 82, 12, None, 3.5)
+    for cx in (190, 528, 832, 1316, 1524, 1732, 2010): window(cx - 88 + DX, 1078 + DY, 176, 50, 9, None, 3)
+    for x in (148, 1968):
+        for y in (780, 826): window(x + DX, y + DY, 170, 42, 8, None, 3)
+    plate = Image.fromarray((img + .5).clip(0, 255).astype(np.uint8))
+    # the badge, the light bars and the frame must be his, untouched
+    KEEP = dict(badge=(1655, 0, 2170, 550), top_cyan=(640, 170, 1640, 240), top_orange=(2210, 170, 3210, 240), left=(0, 0, 240, 2160), right=(3600, 0, 3840, 2160),
+                bottom=(0, 1912, 3840, 2160), top=(0, 0, 3840, 240))
+    for part_name, b in KEEP.items(): assert np.array_equal(np.asarray(plate.crop(b)), np.asarray(board.crop(b))), part_name + ' is covered'
+    plate.save(out / name, quality=95, subsampling=0, optimize=True)
 
 # ================================================ parts =================================================
 part = lambda n: Image.open(src / 'parts' / (n + '.png')).convert('RGBA')

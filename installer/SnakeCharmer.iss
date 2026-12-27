@@ -27,7 +27,8 @@ CloseApplications=yes
 [Files]
 Source: "{#Bin}\HEM Snake Charmer.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Bin}\fonts\*"; DestDir: "{app}\fonts"; Flags: ignoreversion
-Source: "{#Bin}\art\*"; DestDir: "{app}\art"; Flags: ignoreversion
+Source: "{#Bin}\art\panel-standalone.jpg"; DestDir: "{app}\art"; Flags: ignoreversion
+Source: "{#Bin}\art\sheet.png"; DestDir: "{app}\art"; Flags: ignoreversion
 Source: "{#Bundle}\*"; DestDir: "{commoncf64}\VST3\HEM Snake Charmer.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}\licenses"; DestName: "HEM-Snake-Charmer-GPLv3.txt"; Flags: ignoreversion
 Source: "..\THIRD-PARTY.md"; DestDir: "{app}\licenses"; DestName: "THIRD-PARTY.txt"; Flags: ignoreversion
@@ -43,3 +44,12 @@ Name: "{autoprograms}\HEM Snake Charmer"; Filename: "{app}\HEM Snake Charmer.exe
 Filename: "{app}\HEM Snake Charmer.exe"; Description: "Start HEM Snake Charmer"; Flags: postinstall nowait skipifsilent unchecked
 
 ; The standalone's remembered positions (%APPDATA%\HEM Snake Charmer) are Steven's: never touched here.
+
+[Code]
+// The uninstaller never pulls the program out from under an open window: it asks to close it first.
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  while Result and CheckForMutexes('HEM Snake Charmer is running') do
+    Result := SuppressibleMsgBox('HEM Snake Charmer is open. Close it, then click OK.', mbInformation, MB_OKCANCEL, IDCANCEL) = IDOK;
+end;

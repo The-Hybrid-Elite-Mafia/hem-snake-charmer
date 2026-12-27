@@ -40,6 +40,7 @@ set(HSC_FONTS "${hybridcore_SOURCE_DIR}/assets/fonts/Poppins-Medium.ttf" "${hybr
               "${hybridcore_SOURCE_DIR}/assets/fonts/Poppins-Bold.ttf" "${hybridcore_SOURCE_DIR}/assets/fonts/OFL.txt")
 
 set(HSC_ART "${PROJECT_SOURCE_DIR}/assets/panel.jpg" "${PROJECT_SOURCE_DIR}/assets/sheet.png")
+set(HSC_ART_ALONE "${PROJECT_SOURCE_DIR}/assets/panel-standalone.jpg")
 
 # ---- engine and panel: the same code in the plugin, the standalone and the tests ----
 add_library(hsc_engine STATIC engine/Engine.cpp engine/Params.cpp engine/Displays.cpp)
@@ -75,7 +76,7 @@ add_custom_command(TARGET SnakeCharmer POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:SnakeCharmer>/fonts"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HSC_FONTS} "$<TARGET_FILE_DIR:SnakeCharmer>/fonts/"
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:SnakeCharmer>/art"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HSC_ART} "$<TARGET_FILE_DIR:SnakeCharmer>/art/" VERBATIM)
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HSC_ART} ${HSC_ART_ALONE} "$<TARGET_FILE_DIR:SnakeCharmer>/art/" VERBATIM)
 
 # ---- tests (never installed) ----
 add_executable(engine_tests tests/engine_tests.cpp tests/MemoryHook.cpp)

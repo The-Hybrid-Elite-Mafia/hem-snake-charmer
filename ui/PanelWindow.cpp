@@ -38,7 +38,7 @@ bool PanelWindow::layout(std::string* error) {
 bool PanelWindow::setUp(PanelHost& host, const std::filesystem::path& fontDir, int w, int h, std::string* error) {
     fonts_ = hc::ui::FontSet::load(fontDir, error);
     if (!fonts_) return false;
-    art_ = Art::load(fontDir.parent_path() / "art", error);   // next to the fonts folder
+    art_ = Art::load(fontDir.parent_path() / "art", host.standalone(), error);   // next to the fonts folder
     if (!art_) return false;
     if (!renderer_.init(8, error) || !art_->upload(renderer_, error)) return false;
     panel_ = std::make_unique<Panel>(host);

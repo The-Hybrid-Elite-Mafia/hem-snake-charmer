@@ -7,12 +7,13 @@ namespace hsc {
 
 using namespace hc::ui;
 
-std::shared_ptr<const Art> Art::load(const std::filesystem::path& dir, std::string* error) {
+std::shared_ptr<const Art> Art::load(const std::filesystem::path& dir, bool standalone, std::string* error) {
     static std::mutex guard;
-    static std::weak_ptr<const Art> shared;
+    static std::weak_ptr<const Art> both[2];
+    std::weak_ptr<const Art>& shared = both[standalone ? 1 : 0];
     const std::lock_guard lock(guard);
     if (auto a = shared.lock()) return a;
-    auto plate = loadImageFile(dir / "panel.jpg", error);
+    auto plate = loadImageFile(dir / (standalone ? "panel-standalone.jpg" : "panel.jpg"), error);
     if (!plate) return nullptr;
     auto sheet = loadImageFile(dir / "sheet.png", error);
     if (!sheet) return nullptr;

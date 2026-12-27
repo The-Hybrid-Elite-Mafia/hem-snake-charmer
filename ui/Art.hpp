@@ -2,6 +2,7 @@
 // =============================================================================
 //  The panel's pictures: Steven's HEM art, arranged for this panel by tools/art/make_sheet.py.
 //    panel.jpg  the empty plate (frame, chrome, glass, circuit board)
+//    panel-standalone.jpg  the same with room for the AUDIO button
 //    sheet.png  the moving parts, and the crown and snake
 //  There are no numbers, names or settings in them: those are always drawn live.
 // =============================================================================
@@ -26,7 +27,7 @@ inline constexpr Sprite kCrown = Sprite::IconSine, kSnakeOff = Sprite::IconWave,
 class Art {
 public:
     // Shared by every open window of this process, freed with the last one.
-    [[nodiscard]] static std::shared_ptr<const Art> load(const std::filesystem::path& dir, std::string* error);
+    [[nodiscard]] static std::shared_ptr<const Art> load(const std::filesystem::path& dir, bool standalone, std::string* error);
     bool upload(hc::ui::Renderer& r, std::string* error) const;                       // the parts, once
     bool uploadPlate(hc::ui::Renderer& r, int width, int height, std::string* error) const;   // the plate, made for this window size
 
