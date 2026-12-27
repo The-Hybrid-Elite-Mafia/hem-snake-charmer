@@ -428,6 +428,7 @@ void window(IPluginFactory* f, const std::filesystem::path& picture) {
     ViewRect odd(0, 0, 1000, 900);
     view->checkSizeConstraint(&odd);
     check(std::fabs(static_cast<float>(odd.getWidth()) / Panel::kW - static_cast<float>(odd.getHeight()) / Panel::kH) * Panel::kW < 2, "dragging the window keeps its shape: 1000 x 900 becomes %d x %d", odd.getWidth(), odd.getHeight());
+    ::SetWindowPos(frame.window, nullptr, 0, 0, odd.getWidth(), odd.getHeight(), SWP_NOMOVE | SWP_NOZORDER);   // the host grows its own window first
     view->onSize(&odd);
     live(1500);
 
