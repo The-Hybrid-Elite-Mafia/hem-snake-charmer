@@ -10,6 +10,8 @@ Source code: https://github.com/The-Hybrid-Elite-Mafia/hem-snake-charmer
 | Steinberg VST3 SDK v3.8.1 build 84 | MIT | the VST3 plugin. Fetched during the build |
 | Steinberg ASIO SDK 2.3.4 | GPLv3 (Steinberg offers GPLv3 or its own license; this project uses GPLv3) | the standalone. Fetched during the build with its SHA-512 checked, never stored here |
 | stb (truetype, image) | MIT or public domain | comes with The Hybrid Core |
+| HEM panel art: frame, chrome, glass, circuit board, knobs, buttons, power button, LED columns | Hybrid Elite Mafia's own art, from The Hybrid Core (GPLv3) | cut and arranged for this panel by `tools/art/make_sheet.py` |
+| Crown and snake | made for this project, GPLv3 | rendered by `tools/art/make_art.py` |
 | Poppins fonts | SIL Open Font License 1.1 | comes with The Hybrid Core |
 
 VST is a trademark of Steinberg Media Technologies GmbH. ASIO is a trademark and software of Steinberg Media Technologies GmbH.

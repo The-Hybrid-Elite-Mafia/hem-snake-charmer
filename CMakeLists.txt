@@ -39,12 +39,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(HSC_FONTS "${hybridcore_SOURCE_DIR}/assets/fonts/Poppins-Medium.ttf" "${hybridcore_SOURCE_DIR}/assets/fonts/Poppins-SemiBold.ttf"
               "${hybridcore_SOURCE_DIR}/assets/fonts/Poppins-Bold.ttf" "${hybridcore_SOURCE_DIR}/assets/fonts/OFL.txt")
 
+set(HSC_ART "${PROJECT_SOURCE_DIR}/assets/panel.jpg" "${PROJECT_SOURCE_DIR}/assets/sheet.png")
+
 # ---- engine and panel: the same code in the plugin, the standalone and the tests ----
 add_library(hsc_engine STATIC engine/Engine.cpp engine/Params.cpp engine/Displays.cpp)
 target_include_directories(hsc_engine PUBLIC engine)
 target_link_libraries(hsc_engine PUBLIC hc::build_flags hc::fx)
 
-add_library(hsc_ui STATIC ui/Panel.cpp ui/PanelWindow.cpp)
+add_library(hsc_ui STATIC ui/Art.cpp ui/Panel.cpp ui/PanelWindow.cpp)
 target_include_directories(hsc_ui PUBLIC ui)
 target_link_libraries(hsc_ui PUBLIC hsc_engine hc::ui PRIVATE comctl32 user32 gdi32)
 
@@ -60,7 +62,9 @@ target_link_libraries(SnakeCharmerVST3 PRIVATE sdk hsc_ui)
 get_target_property(HSC_BUNDLE SnakeCharmerVST3 SMTG_PLUGIN_PACKAGE_PATH)
 add_custom_command(TARGET SnakeCharmerVST3 POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "${HSC_BUNDLE}/Contents/Resources/fonts"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HSC_FONTS} "${HSC_BUNDLE}/Contents/Resources/fonts/" VERBATIM)
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HSC_FONTS} "${HSC_BUNDLE}/Contents/Resources/fonts/"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${HSC_BUNDLE}/Contents/Resources/art"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HSC_ART} "${HSC_BUNDLE}/Contents/Resources/art/" VERBATIM)
 
 # ---- standalone ----
 configure_file(app/resources/SnakeCharmer.rc.in "${CMAKE_CURRENT_BINARY_DIR}/SnakeCharmer.rc" @ONLY)
@@ -69,7 +73,9 @@ set_target_properties(SnakeCharmer PROPERTIES OUTPUT_NAME "HEM Snake Charmer")
 target_link_libraries(SnakeCharmer PRIVATE hsc_ui hc::io hc::asio_sdk ole32 shell32 user32 gdi32)
 add_custom_command(TARGET SnakeCharmer POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:SnakeCharmer>/fonts"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HSC_FONTS} "$<TARGET_FILE_DIR:SnakeCharmer>/fonts/" VERBATIM)
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HSC_FONTS} "$<TARGET_FILE_DIR:SnakeCharmer>/fonts/"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:SnakeCharmer>/art"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HSC_ART} "$<TARGET_FILE_DIR:SnakeCharmer>/art/" VERBATIM)
 
 # ---- tests (never installed) ----
 add_executable(engine_tests tests/engine_tests.cpp tests/MemoryHook.cpp)
@@ -96,3 +102,8 @@ target_link_libraries(TestAsioDriver PRIVATE hc::build_flags hc::asio_sdk advapi
 add_executable(asio_check tests/asio_check.cpp)
 target_include_directories(asio_check PRIVATE tests)
 target_link_libraries(asio_check PRIVATE hsc_engine)
+
+# The tests keep whole engines and recordings in local variables.
+foreach(t engine_tests bridge_tests plugin_tests snapshot asio_check)
+    target_link_options(${t} PRIVATE /STACK:67108864)
+endforeach()

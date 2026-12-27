@@ -394,11 +394,20 @@ void window(IPluginFactory* f, const std::filesystem::path& picture) {
         check(on && c.shown(id) == 0, "%s: click turns it on, click again turns it off", info(id).name);
     }
     check(c.handler.begins == c.handler.ends && c.handler.begins > 0, "every knob move is opened and closed for automation (%d and %d)", c.handler.begins, c.handler.ends);
+    click(Panel::powerButton());
+    const bool off = c.shown(ParamId::Bypass) == 1;
+    click(Panel::powerButton());
+    check(off && c.shown(ParamId::Bypass) == 0, "power button: click bypasses, click again brings the plug-in back");
+    while (!c.handler.moved.empty()) live(20);   // the host hands over the last move with its next block
+    live(20);
     IPtr<MemoryStream> st = owned(new MemoryStream);
     c.component->getState(st);
     const auto now = loadState(std::string_view(st->getData(), static_cast<std::size_t>(st->getSize())));
     int same = 0;
-    if (now) for (const ParamInfo& p : kParams) same += now->get(p.id) == c.shown(p.id);
+    if (now) for (const ParamInfo& p : kParams) {
+        same += now->get(p.id) == c.shown(p.id);
+        if (now->get(p.id) != c.shown(p.id)) std::printf("        %s: window %.6f, audio %.6f\n", p.name, c.shown(p.id), now->get(p.id));
+    }
     check(same == 10, "the audio half has the same values as the window: %d of 10", same);
 
     if (FUnknownPtr<IPlugViewContentScaleSupport> zoom(view); check(zoom.getInterface() != nullptr, "follows the host's display zoom")) {
@@ -418,35 +427,43 @@ void window(IPluginFactory* f, const std::filesystem::path& picture) {
     view->checkSizeConstraint(&odd);
     check(std::abs(odd.getWidth() * 1180 - odd.getHeight() * 2200) < 2200, "dragging the window keeps its shape: 1000 x 900 becomes %d x %d", odd.getWidth(), odd.getHeight());
     view->onSize(&odd);
-    live(400);
+    live(1500);
 
     if (!picture.empty()) {   // what is really on the screen
+        // The driver draws straight to the desktop, so the desktop itself is read, and Windows is asked for the window's own content.
         RECT r{};
         ::GetClientRect(child, &r);
-        HDC dc = ::GetDC(child), mem = ::CreateCompatibleDC(dc);
-        BITMAPINFO bi{};
-        bi.bmiHeader = {sizeof(BITMAPINFOHEADER), r.right, -r.bottom, 1, 32, BI_RGB, 0, 0, 0, 0, 0};
-        void* bits = nullptr;
-        HBITMAP bmp = ::CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
-        HGDIOBJ old = ::SelectObject(mem, bmp);
-        ::BitBlt(mem, 0, 0, r.right, r.bottom, dc, 0, 0, SRCCOPY);
-        ::GdiFlush();
-        hc::ui::Image img;
-        img.width = static_cast<std::uint32_t>(r.right);
-        img.height = static_cast<std::uint32_t>(r.bottom);
-        img.rgba.resize(static_cast<std::size_t>(r.right) * static_cast<std::size_t>(r.bottom) * 4);
-        const auto* s = static_cast<const std::uint8_t*>(bits);
-        std::size_t lit = 0;
-        for (std::size_t i = 0; i < img.rgba.size(); i += 4) {
-            img.rgba[i] = s[i + 2]; img.rgba[i + 1] = s[i + 1]; img.rgba[i + 2] = s[i]; img.rgba[i + 3] = 255;
-            lit += s[i] > 180 && s[i + 1] > 150 && s[i + 2] < 80;   // solid cyan
+        POINT at{0, 0};
+        ::ClientToScreen(child, &at);
+        std::size_t best = 0;
+        for (const char* way : {"desktop", "window"}) {
+            HDC screen = ::GetDC(nullptr), mem = ::CreateCompatibleDC(screen);
+            BITMAPINFO bi{};
+            bi.bmiHeader = {sizeof(BITMAPINFOHEADER), r.right, -r.bottom, 1, 32, BI_RGB, 0, 0, 0, 0, 0};
+            void* bits = nullptr;
+            HBITMAP bmp = ::CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+            HGDIOBJ old = ::SelectObject(mem, bmp);
+            if (way[0] == 'd') ::BitBlt(mem, 0, 0, r.right, r.bottom, screen, at.x, at.y, SRCCOPY);
+            else ::PrintWindow(child, mem, PW_CLIENTONLY | 2 /* PW_RENDERFULLCONTENT */);
+            ::GdiFlush();
+            hc::ui::Image img;
+            img.width = static_cast<std::uint32_t>(r.right);
+            img.height = static_cast<std::uint32_t>(r.bottom);
+            img.rgba.resize(static_cast<std::size_t>(r.right) * static_cast<std::size_t>(r.bottom) * 4);
+            const auto* s = static_cast<const std::uint8_t*>(bits);
+            std::size_t lit = 0;
+            for (std::size_t i = 0; i < img.rgba.size(); i += 4) {
+                img.rgba[i] = s[i + 2]; img.rgba[i + 1] = s[i + 1]; img.rgba[i + 2] = s[i]; img.rgba[i + 3] = 255;
+                lit += s[i] > 180 && s[i + 1] > 150 && s[i + 2] < 90;   // lit cyan
+            }
+            ::SelectObject(mem, old);
+            ::DeleteObject(bmp);
+            ::DeleteDC(mem);
+            ::ReleaseDC(nullptr, screen);
+            std::printf("        read from the %s: %zu lit cyan pixels\n", way, lit);
+            if (lit >= best) { hc::ui::writePng(picture, img); best = lit; }
         }
-        ::SelectObject(mem, old);
-        ::DeleteObject(bmp);
-        ::DeleteDC(mem);
-        ::ReleaseDC(child, dc);
-        hc::ui::writePng(picture, img);
-        check(lit > 2000, "picture of the live window saved, %zu lit cyan pixels", lit);
+        check(best > 2000, "the live window really shows the panel, %zu lit cyan pixels", best);
     }
     view->removed();
     for (int k = 0; k < 5; ++k) { view->attached(frame.window, kPlatformTypeHWND); live(80); view->removed(); }

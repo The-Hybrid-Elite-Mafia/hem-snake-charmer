@@ -5,6 +5,7 @@
 #include "PanelWindow.hpp"
 #include "Sizing.hpp"
 
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <memory>
@@ -34,8 +35,10 @@ int main(int argc, char** argv) {
             host.alone = zoom == 125;
             PanelWindow win;
             std::string err;
+            const auto t0 = std::chrono::steady_clock::now();
             const bool ok = win.openHidden(host, fonts, w, h, &err);
-            if (!check(ok, "%d x %d at %d %%: drawn %s", s.w, s.h, zoom, err.c_str())) continue;
+            const double openMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            if (!check(ok, "%d x %d at %d %%: drawn, opened in %.0f ms %s", s.w, s.h, zoom, openMs, err.c_str())) continue;
             demo::sing(e, *win.panel());
             const hc::ui::Image img = win.snapshot();
             char name[64];
@@ -46,5 +49,45 @@ int main(int argc, char** argv) {
             const float title = 31.0f * z;
             check(static_cast<float>(w) <= workW && static_cast<float>(h) + title <= workH && cyan > 1000, "  opens at %d x %d, fits; smallest letters %.0f pixels high (%.1f at 100 %% zoom)", w, h, 24.0 * scale, 24.0 * scale / z);
         }
+
+    // Every control changes its own part of the picture, and nothing outside it.
+    section("The picture follows the real values");
+    {
+        demo::Host host;
+        host.v.set(ParamId::Threshold, -10);
+        PanelWindow win;
+        std::string err;
+        if (check(win.openHidden(host, fonts, 1650, 885, &err), "panel open %s", err.c_str())) {
+            const float k = 1650 / Panel::kW;
+            const auto changed = [&](const hc::ui::Image& a, const hc::ui::Image& b, const Rect& d, bool inside) {
+                std::size_t n = 0;
+                for (std::uint32_t y = 0; y < a.height; ++y)
+                    for (std::uint32_t x = 0; x < a.width; ++x) {
+                        const float dx = static_cast<float>(x) / k, dy = static_cast<float>(y) / k;
+                        if ((dx >= d.x - 60 && dx <= d.right() + 60 && dy >= d.y - 60 && dy <= d.bottom() + 60) != inside) continue;
+                        int worst = 0;
+                        for (int c = 0; c < 3; ++c) worst = std::max(worst, std::abs(a.at(x, y)[c] - b.at(x, y)[c]));
+                        n += worst > 24;
+                    }
+                return n;
+            };
+            struct Move { ParamId id; double to; };
+            for (const Move& m : {Move{ParamId::Input, -20}, Move{ParamId::Cutoff, 5000}, Move{ParamId::Threshold, -16}, Move{ParamId::Mix, 40}, Move{ParamId::Width, 60},
+                                  Move{ParamId::Pan, -50}, Move{ParamId::Output, -20}, Move{ParamId::Listen, 1}, Move{ParamId::Match, 1}, Move{ParamId::Bypass, 1}}) {
+                const double was = host.v.get(m.id);
+                const hc::ui::Image a = win.snapshot();
+                host.v.set(m.id, m.to);
+                const hc::ui::Image b = win.snapshot();
+                host.v.set(m.id, was);
+                Rect box = Panel::controlBox(m.id);
+                const Rect number = Panel::readoutBox(m.id);
+                if (number.w > 0) box.h = number.bottom() - box.y;
+                if (m.id == ParamId::Bypass) box.w = Panel::powerButton().right() - box.x;
+                const std::size_t in = changed(a, b, box, true), elsewhere = changed(a, b, box, false);
+                // Cutoff also moves the lit bar over the spectrum
+                check(in > 300 && (elsewhere == 0 || m.id == ParamId::Cutoff), "%s: %zu pixels change on it, %zu elsewhere%s", info(m.id).name, in, elsewhere, m.id == ParamId::Cutoff ? " (the listening bar)" : "");
+            }
+        }
+    }
     return summary("PICTURES");
 }

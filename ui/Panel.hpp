@@ -1,7 +1,7 @@
 #pragma once
 // =============================================================================
-//  The Snake Charmer panel: layout, drawing and mouse. Everything is drawn from shapes at
-//  the window's own resolution (no pictures), so it is sharp at any zoom.
+//  The Snake Charmer panel: layout, drawing and mouse. The metal, glass and lights are
+//  Steven's HEM art (Art.hpp); every value, number, name and meter is drawn live on top.
 //  Uses the Hybrid Core renderer. Screen thread only.
 // =============================================================================
 #include "Displays.hpp"
@@ -40,8 +40,6 @@ public:
     void drawStatic(hc::ui::Renderer& r) const;     // everything that never moves
     void draw(hc::ui::Renderer& r) const;           // knobs, lights, meters, numbers
 
-    static void drawIcon(hc::ui::Renderer& r);      // the crown on obsidian, 100 x 100 units (used to make the .ico)
-
     void mouseDown(float x, float y, bool doubleClick);
     void mouseMove(float x, float y, bool fine);
     void mouseUp();
@@ -52,6 +50,7 @@ public:
     void typed(ParamId id, const std::string& text);              // and this was entered
     [[nodiscard]] bool takeAudioClick();                          // the AUDIO button (standalone)
     [[nodiscard]] static Rect audioButton();
+    [[nodiscard]] static Rect powerButton();
     [[nodiscard]] static Rect readoutBox(ParamId id);
     [[nodiscard]] static Rect controlBox(ParamId id);             // where to click it (used by tests)
 

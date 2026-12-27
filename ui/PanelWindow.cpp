@@ -23,6 +23,11 @@ bool PanelWindow::layout(std::string* error) {
         if (!renderer_.setFont(font_, error)) return false;
         fontScale_ = canvas_.scale;
     }
+    const int plateW = std::lround(Panel::kW * canvas_.scale), plateH = std::lround(Panel::kH * canvas_.scale);
+    if (plateW != plateW_) {
+        if (!art_->uploadPlate(renderer_, plateW, plateH, error)) return false;
+        plateW_ = plateW;
+    }
     if (!renderer_.setTargetSize(w_, h_, error)) return false;
     renderer_.beginStatic(canvas_);
     panel_->drawStatic(renderer_);
@@ -33,11 +38,14 @@ bool PanelWindow::layout(std::string* error) {
 bool PanelWindow::setUp(PanelHost& host, const std::filesystem::path& fontDir, int w, int h, std::string* error) {
     fonts_ = hc::ui::FontSet::load(fontDir, error);
     if (!fonts_) return false;
-    if (!renderer_.init(8, error)) return false;
+    art_ = Art::load(fontDir.parent_path() / "art", error);   // next to the fonts folder
+    if (!art_) return false;
+    if (!renderer_.init(8, error) || !art_->upload(renderer_, error)) return false;
     panel_ = std::make_unique<Panel>(host);
     w_ = w;
     h_ = h;
     fontScale_ = 0;
+    plateW_ = 0;
     if (!layout(error)) return false;
     last_ = std::chrono::steady_clock::now();
     open_ = true;
@@ -89,6 +97,7 @@ void PanelWindow::close() noexcept {
         window_.destroy();
     }
     panel_.reset();
+    art_.reset();
     open_ = false;
 }
 

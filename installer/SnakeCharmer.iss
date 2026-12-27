@@ -27,6 +27,7 @@ CloseApplications=yes
 [Files]
 Source: "{#Bin}\HEM Snake Charmer.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Bin}\fonts\*"; DestDir: "{app}\fonts"; Flags: ignoreversion
+Source: "{#Bin}\art\*"; DestDir: "{app}\art"; Flags: ignoreversion
 Source: "{#Bundle}\*"; DestDir: "{commoncf64}\VST3\HEM Snake Charmer.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}\licenses"; DestName: "HEM-Snake-Charmer-GPLv3.txt"; Flags: ignoreversion
 Source: "..\THIRD-PARTY.md"; DestDir: "{app}\licenses"; DestName: "THIRD-PARTY.txt"; Flags: ignoreversion

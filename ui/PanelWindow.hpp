@@ -4,6 +4,7 @@
 //  inside our own frame for the standalone. Also draws off-screen for pictures.
 //  One thread: the one that owns the window.
 // =============================================================================
+#include "Art.hpp"
 #include "Panel.hpp"
 
 #include "hybrid/ui/FontAtlas.hpp"
@@ -59,6 +60,8 @@ private:
     std::unique_ptr<Panel> panel_;
     std::chrono::steady_clock::time_point last_{}, next_{};
     int   w_ = 0, h_ = 0;
+    std::shared_ptr<const Art> art_;
+    int   plateW_ = 0;
     float fontScale_ = 0;
     bool  open_ = false, child_ = false, busy_ = false;
 

@@ -17,11 +17,14 @@ It listens to the highs above **Cutoff**, compares them with the whole vocal, an
 | Pan | 100 L to 100 R | C |
 | Bypass, Match | on / off | off |
 
+The round power button is lit while the plugin works and dark while it is bypassed. Clicking it does the same as Bypass.
+
 Drag a knob up or down, hold Shift for fine moves, use the wheel, double-click a knob to put it back. Double-click a number to type one.
 
 ## In this repository
 - `engine/` the sound. Every number that had to be chosen is in `engine/Tuning.hpp`, marked OUR CHOICE
-- `ui/` the panel, drawn live from shapes
+- `ui/` the panel: HEM's 3D metal art (`assets/`), with every value, number and meter drawn live on top
+- `tools/art/` makes the panel pictures from the HEM art
 - `plugin/` the VST3, `app/` the standalone, `installer/` the Setup.exe
 - `tests/` every test; they run on GitHub for each change
 
