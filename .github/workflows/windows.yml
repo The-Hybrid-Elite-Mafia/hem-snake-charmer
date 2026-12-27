@@ -1,0 +1,80 @@
+name: Windows build and tests
+
+on:
+  push:
+    branches: ["claude/**", main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: VST3 and standalone
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      BIN: ${{ github.workspace }}\build\Release
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Fetch the ASIO SDK (Steinberg, GPLv3 option, checksum checked)
+        run: tools\ci\report.ps1 -Title "asio sdk" -Exe powershell -ArgList '-ExecutionPolicy','Bypass','-File','tools\fetch-asio-sdk.ps1'
+
+      - name: Configure
+        run: tools\ci\report.ps1 -Title "configure" -Build -Exe cmake -ArgList '-S','.','-B','build','-G','Visual Studio 17 2022','-A','x64',"-DHC_ASIO_SDK_DIR=${{ github.workspace }}/asiosdk/sdk"
+
+      - name: Licenses of what is fetched
+        run: |
+          tools\ci\report.ps1 -Title "licenses" -Exe pwsh -ArgList '-NoProfile','-Command','"--- VST3 SDK"; Get-Content build\_deps\vst3sdk-src\LICENSE.txt -TotalCount 30; "--- ASIO SDK"; Get-Content asiosdk\sdk\LICENSE.txt -TotalCount 40; "--- Hybrid Core"; git -C build\_deps\hybridcore-src rev-parse HEAD'
+
+      - name: Build
+        run: tools\ci\report.ps1 -Title "build" -Build -Exe cmake -ArgList '--build','build','--config','Release','--parallel'
+
+      - name: Gather
+        run: |
+          New-Item -ItemType Directory -Force $env:BIN, pictures | Out-Null
+          tools\ci\fetch-mesa.ps1 -TargetDirs $env:BIN
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Engine tests
+        run: tools\ci\report.ps1 -Title "engine" -Exe "$env:BIN\engine_tests.exe"
+
+      - name: Windows input bridge tests
+        if: always()
+        run: tools\ci\report.ps1 -Title "bridge" -Exe "$env:BIN\bridge_tests.exe"
+
+      - name: Steinberg validator
+        if: always()
+        run: tools\ci\report.ps1 -Title "validator" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\validate.ps1'
+
+      - name: Plugin tests
+        if: always()
+        run: tools\ci\report.ps1 -Title "plugin" -Exe "$env:BIN\plugin_tests.exe" -ArgList 'build\VST3\Release\HEM Snake Charmer.vst3','pictures\plugin_window.png'
+
+      - name: Panel at every zoom
+        if: always()
+        run: tools\ci\report.ps1 -Title "pictures" -Exe "$env:BIN\snapshot.exe" -ArgList "$env:BIN\fonts",'pictures'
+
+      - name: Standalone
+        if: always()
+        run: tools\ci\report.ps1 -Title "standalone" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\standalone.ps1','-Bin',"$env:BIN",'-Pictures','pictures'
+
+      # Only after Steven has said the look is good.
+      - name: Installer
+        if: contains(github.event.head_commit.message, '[installer]')
+        run: tools\ci\report.ps1 -Title "installer" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\installer.ps1'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: pictures
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: contains(github.event.head_commit.message, '[installer]')
+        with:
+          name: installer
+          path: installer/output/*.exe
+          retention-days: 30

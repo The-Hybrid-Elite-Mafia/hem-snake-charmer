@@ -1,0 +1,12 @@
+/build/
+/_deps/
+/installer/output/
+*.user
+# Steinberg's ASIO SDK is fetched during the build and never committed.
+asiosdk/
+# No songs, vocals or recordings in this repository.
+*.wav
+*.mp3
+*.flac
+*.aif
+*.aiff
