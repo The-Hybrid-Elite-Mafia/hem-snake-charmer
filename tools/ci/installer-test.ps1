@@ -28,7 +28,11 @@ Check (-not (Test-Path $app) -and -not (Test-Path $vst) -and -not (Test-Path $se
 $others = "$vstDir\Somebody Else.vst3\file.txt", "$env:ProgramFiles\Hybrid Elite Mafia\Another HEM App\app.txt", "$env:APPDATA\Another HEM App\settings.txt", "$env:PUBLIC\Desktop\My song.txt", "$env:USERPROFILE\Documents\Projects\song.txt"
 foreach ($o in $others) { New-Item -ItemType Directory -Force (Split-Path $o) | Out-Null; "not ours: $o" | Set-Content $o }
 $otherHash = $others | ForEach-Object { (Get-FileHash $_).Hash }
-List 'idle1'; Start-Sleep 20; List 'idle2'
+# a fresh Windows is still finishing its first sign-in: wait until it is done, so its own work is not mistaken for ours
+$ready = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppReadiness\*\Queue\*'; $t0 = Get-Date
+while (@(Get-Item $ready -ErrorAction SilentlyContinue).Count -gt 1 -and ((Get-Date) - $t0).TotalMinutes -lt 8) { Start-Sleep 5 }
+Write-Host ("  Windows settled after {0:N0} s, {1} first sign-in jobs left" -f ((Get-Date) - $t0).TotalSeconds, @(Get-Item $ready -ErrorAction SilentlyContinue).Count)
+List 'idle1'; Start-Sleep 45; List 'idle2'
 
 Write-Host '== Install'
 Check ((Go $Setup) -eq 0) 'installs'
@@ -38,7 +42,7 @@ Compare-PC 'idle2' 'installed' @($app, $vst, $icon, $menuIcon, $key) 'after inst
 Check (Is-Tested) 'standalone and VST3 are the tested ones, byte for byte'
 $l = (New-Object -ComObject WScript.Shell).CreateShortcut($icon)
 Check ((Test-Path $icon) -and $l.TargetPath -eq $exe) 'desktop icon points to the standalone'
-Check ((Get-ChildItem "$app\licenses").Count -eq 6) 'license files'
+Check ((Get-ChildItem "$app\licenses").Count -eq 5 -and (Test-Path "$app\fonts\OFL.txt")) 'license files: ours, third-party list, both Steinberg SDKs, stb, and the font license'
 $e = Entry
 Check ($e.Count -eq 1 -and $e[0].DisplayVersion -eq '0.9.0' -and (Test-Path $e[0].UninstallString.Trim('"'))) 'in the Windows app list once, with its own uninstall'
 

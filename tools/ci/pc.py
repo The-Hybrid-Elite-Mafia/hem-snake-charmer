@@ -22,6 +22,12 @@ def walk(top):
         except OSError: pass
     return out
 
+US = 'snake charmer'
+US_HEX = ',00,'.join(f'{ord(c):02x}' for c in 'Snake Charmer')      # the same name inside binary values
+def names_us(text):
+    t = text.lower()
+    return US in t or US_HEX in re.sub(r'\\\s+', '', t)
+
 def registry(root):
     f = os.path.join(tempfile.gettempdir(), 'pc-' + re.sub(r'\W', '_', root) + '.reg')
     subprocess.run(['reg', 'export', root, f, '/y'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -32,7 +38,7 @@ def registry(root):
         part = part.strip()
         if part.startswith('['):
             key, _, body = part.partition(']\n')
-            out[key.strip('[]')] = hashlib.md5(body.encode('utf-8', 'replace')).digest()
+            out[key.strip('[]')] = (hashlib.md5(body.encode('utf-8', 'replace')).digest(), names_us(part))
     return out
 
 def take(path):
@@ -64,7 +70,8 @@ DIARY = [r'C:\\Windows\\(Prefetch|Logs|Temp|ServiceState|SoftwareDistribution|Ap
          r'C:\\Users\\[^\\]+\\AppData\\(Local\\Microsoft|Roaming\\Microsoft\\Windows\\(Recent|PowerShell)|LocalLow\\Microsoft\\CryptnetUrlCache)\b', r'C:\\Windows\\(System32\\config\\systemprofile|assembly|Microsoft\.NET)\b', r'C:\\(pagefile|swapfile|hiberfil)\.sys',
          r'HKEY_LOCAL_MACHINE\\SYSTEM\\[^\\]+\\(Services\\(bam|Tcpip|W32Time|SharedAccess|BITS|WdFilter|WdNisDrv|rdyboost|Dnscache|dam|LanmanServer|NetBT|iphlpsvc)|Control\\(Session Manager\\AppCompatCache|WMI|DeviceClasses|Lsa|hivelist|Power|Nsi|Winlogon|Diagnostics))\b',
          r'HKEY_LOCAL_MACHINE\\SOFTWARE\\(Microsoft\\(Windows NT\\CurrentVersion\\(Schedule|Notifications|AppCompatFlags|SPP|Perflib|SoftwareProtectionPlatform|Prefetcher|ProfileList|DiagTrack|Diagnostics)|Windows\\CurrentVersion\\(AppModel|WINEVT|Diagnostics|Appx|DeliveryOptimization|SideBySide|Authentication|CloudExperienceHost|SystemProtectedUserData|WindowsUpdate|Installer|Explorer\\Volatile)|WindowsUpdate|Windows Defender|DataCollection|RADAR|Tracing|SQMClient|Provisioning|SecurityManager|Multimedia\\Audio|Windows Search|Dfrg|EventSystem|Wbem)|WOW6432Node\\Microsoft\\(EdgeUpdate|Windows NT))\b',
-         r'HKEY_(CURRENT_USER|USERS\\\.DEFAULT)\\(Software\\(Microsoft\\(Windows\\(CurrentVersion\\(Explorer|Search|CloudStore|ContentDeliveryManager|Internet Settings|PushNotifications|ActivityDataModel|Diagnostics)|Shell|Windows Error Reporting)|Windows NT\\CurrentVersion\\(AppCompatFlags|HostActivityManager)|Input|Multimedia|Direct3D|SystemCertificates|RestartManager)|Classes\\Local Settings)|Volatile Environment)\b']
+         r'HKEY_(CURRENT_USER|USERS\\\.DEFAULT)\\(Software\\(Microsoft\\(Windows\\(CurrentVersion\\(Explorer|Search|CloudStore|ContentDeliveryManager|Internet Settings|PushNotifications|ActivityDataModel|Diagnostics)|Shell|Windows Error Reporting)|Windows NT\\CurrentVersion\\(AppCompatFlags|HostActivityManager)|Input|Multimedia|Direct3D|SystemCertificates|RestartManager)|Classes\\Local Settings)|Volatile Environment)\b',
+         r'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\UFH\\SHC$']      # Explorer's list of Start menu shortcuts it has seen
 diary = [re.compile(x, re.I) for x in DIARY]
 parent = lambda k: k.rpartition('\\')[0]
 
@@ -76,13 +83,19 @@ def compare(before, after, ia, ib, allowed, title):
     changed = {**diff(A[0], B[0]), **diff(A[1], B[1])}
     # a folder's own time stamp is not recorded, so a folder shows up only when it is new or gone
     mine = lambda k: any(k.lower() == a or k.lower().startswith(a + '\\') for a in allow)
-    ours, windows, other = [], 0, []
+    ours, windows, other = [], [], []
     for k, what in sorted(changed.items()):
         if mine(k): ours.append((what, k))
-        elif k in idle or any(d.match(k) for d in diary): windows += 1
+        elif k in idle or any(d.match(k) for d in diary): windows.append((what, k))
         else: other.append((what, k))
-    print(f'  {title}: {len(ours)} of ours, {windows} in Windows\' own logs and caches, {len(other)} anywhere else')
+    print(f'  {title}: {len(ours)} of ours, {len(windows)} in Windows\' own logs and caches, {len(other)} anywhere else')
     for what, k in ours[:45]: print(f'      ours: {what}  {k}')
+    groups = {}
+    for _, k in windows: g = '\\'.join(k.split('\\')[:6]); groups[g] = groups.get(g, 0) + 1
+    print("      Windows' own: " + '; '.join(f'{g} ({n})' for g, n in sorted(groups.items(), key=lambda x: -x[1])[:30]))
+    for what, k in windows:      # what Windows itself noted down about us
+        v = B[1].get(k)
+        if (v and v[1] and not (A[1].get(k) or (0, 0))[1]) or 'snake' in k.lower(): print(f'      Windows noted us in: {k}')
     for what, k in other[:60]: print(f'      ELSEWHERE: {what}  {k}')
     print(('  PASS  ' if not other else '  FAIL  ') + title + ': nothing else on the PC changed')
     return 1 if other else 0
