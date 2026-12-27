@@ -66,7 +66,9 @@ def take(path):
 def diff(a, b): return {k: ('new' if k not in a else 'gone' if k not in b else 'changed') for k in a.keys() | b.keys() if a.get(k) != b.get(k)}
 
 # Windows' own diary: it writes here whenever any program runs or time passes. Not one of these can hold a plugin, program, song or setting of his.
-DIARY = [r'C:\\Windows\\(Prefetch|Logs|Temp|ServiceState|SoftwareDistribution|AppCompat|appcompat|ServiceProfiles|SystemTemp|Panther|debug|INF)\b', r'C:\\Windows\\System32\\(config|winevt|sru|LogFiles|wbem|WDI|catroot2|Tasks|SleepStudy)\b',
+DIARY = [r'C:\\WindowsAzure\\(Logs|Events)\\',      # the rented robot PC's own cloud agent; a home PC has none
+         r'HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppReadiness\\',      # Windows ticking off its own first sign-in jobs, at a different moment in every run
+         r'C:\\Windows\\(Prefetch|Logs|Temp|ServiceState|SoftwareDistribution|AppCompat|appcompat|ServiceProfiles|SystemTemp|Panther|debug|INF)\b', r'C:\\Windows\\System32\\(config|winevt|sru|LogFiles|wbem|WDI|catroot2|Tasks|SleepStudy)\b',
          r'C:\\ProgramData\\Microsoft\\(Windows Defender|Windows\\(WER|AppRepository|Caches|wfp)|Diagnosis|Search|Network|EdgeUpdate|Crypto)\b', r'C:\\ProgramData\\(Packages|USOShared|USOPrivate|regid|GitHub|docker)\b', r'C:\\Windows\\WindowsUpdate\.log',
          r'C:\\Users\\[^\\]+\\(NTUSER|ntuser)', r'C:\\Users\\[^\\]+\\AppData\\Local\\(Temp|D3DSCache|ConnectedDevicesPlatform|CrashDumps|Packages|Microsoft\\(Windows|CLR_v4\.0|PowerShell|Windows Shell|Edge|Internet Explorer|TokenBroker))\b',
          r'C:\\Users\\[^\\]+\\AppData\\(Local\\Microsoft|Roaming\\Microsoft\\Windows\\(Recent|PowerShell)|LocalLow\\Microsoft\\CryptnetUrlCache)\b', r'C:\\Windows\\(System32\\config\\systemprofile|assembly|Microsoft\.NET)\b', r'C:\\(pagefile|swapfile|hiberfil)\.sys',
