@@ -53,10 +53,11 @@ void AudioHost::load() {
 
 void AudioHost::save() {
     std::string t = saveState(params_.load());
-    t += std::string("audio.kind=") + (choice_.kind == AudioChoice::Kind::Asio ? "asio" : choice_.kind == AudioChoice::Kind::Windows ? "windows" : "none") + "\n";
-    t += "audio.device=" + narrow(choice_.device) + "\naudio.input=" + narrow(choice_.input) + "\n";
-    t += "audio.in_first=" + std::to_string(choice_.inFirst) + "\naudio.in_stereo=" + (choice_.inStereo ? "1" : "0") + "\n";
-    t += "audio.out_first=" + std::to_string(choice_.outFirst) + "\naudio.live=" + (choice_.live ? "1" : "0") + "\n";
+    const AudioChoice& c = wanted_ ? *wanted_ : choice_;
+    t += std::string("audio.kind=") + (c.kind == AudioChoice::Kind::Asio ? "asio" : c.kind == AudioChoice::Kind::Windows ? "windows" : "none") + "\n";
+    t += "audio.device=" + narrow(c.device) + "\naudio.input=" + narrow(c.input) + "\n";
+    t += "audio.in_first=" + std::to_string(c.inFirst) + "\naudio.in_stereo=" + (c.inStereo ? "1" : "0") + "\n";
+    t += "audio.out_first=" + std::to_string(c.outFirst) + "\naudio.live=" + (c.live ? "1" : "0") + "\n";
     if (t == saved_) return;
     std::error_code ec;
     std::filesystem::create_directories(file_.parent_path(), ec);
@@ -71,7 +72,11 @@ void AudioHost::save() {
 
 // ---- opening and closing -----------------------------------------------------------------------------
 void AudioHost::start() {
-    if (choice_.kind != AudioChoice::Kind::None && select(choice_)) return;
+    if (choice_.kind != AudioChoice::Kind::None) {
+        const AudioChoice mine = choice_;
+        if (select(mine)) return;
+        wanted_ = mine;
+    }
     for (const auto& d : hc::io::enumerateAsioDrivers()) {
         if (d.dllPath.empty()) continue;
         AudioChoice c;

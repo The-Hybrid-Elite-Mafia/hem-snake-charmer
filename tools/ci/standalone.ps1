@@ -39,6 +39,7 @@ Start-Process regsvr32 -ArgumentList '/u', '/s', "`"$dll`"" -Wait
 $code = Run 4 'standalone_no_asio.png'
 Check ($code -eq 0) "still opens and closes cleanly (exit code $code)"
 Check ((Get-Setting 'threshold') -eq '-14.25') 'knobs kept'
+Check ((Get-Setting 'audio.device') -eq 'HEM Test ASIO') 'and it still remembers which interface was his'
 Remove-Item $settings -ErrorAction SilentlyContinue
 Write-Host "STANDALONE: $script:bad failed"
 exit $script:bad

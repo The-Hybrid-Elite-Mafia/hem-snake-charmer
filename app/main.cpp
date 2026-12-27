@@ -134,7 +134,7 @@ void audioMenu(App& app) {
     else if (cmd >= 1 && cmd <= picks.size()) {
         const AudioChoice& c = picks[cmd - 1];
         if (host.running() && c.kind == now.kind && c.device == now.device && c.input == now.input) host.setRouting(c.inFirst, c.inStereo, c.outFirst, c.live);
-        else (void)host.select(c);
+        else (void)host.pick(c);
     }
     host.save();
 }

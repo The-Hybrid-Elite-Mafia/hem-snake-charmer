@@ -5,6 +5,8 @@
 //  Registers itself with regsvr32, as real drivers do.
 // =============================================================================
 #include <windows.h>
+#include <objbase.h>
+#include <olectl.h>
 
 #include "asiosys.h"
 #include "asio.h"

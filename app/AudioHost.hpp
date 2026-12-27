@@ -17,6 +17,7 @@
 #include <atomic>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace hsc {
@@ -38,6 +39,7 @@ public:
 
     void start();                                   // saved device, else the first ASIO driver that opens, else Windows
     bool select(const AudioChoice& choice);         // false: could not open; the status says why
+    bool pick(const AudioChoice& choice) { wanted_.reset(); return select(choice); }   // chosen in the menu: this one is remembered
     void setRouting(int inFirst, bool inStereo, int outFirst, bool live);
     void service();                                 // twice a second: lost devices, driver resets, saving
     void stop() noexcept;
@@ -68,6 +70,7 @@ private:
     std::filesystem::path      file_;
     std::string                saved_;
     AudioChoice                choice_;
+    std::optional<AudioChoice> wanted_;             // his device, while it is unplugged and another one stands in
     std::string                status_ = "Starting audio";
     int                        inputs_ = 0, outputs_ = 0, retry_ = 0;
     bool                       running_ = false;
