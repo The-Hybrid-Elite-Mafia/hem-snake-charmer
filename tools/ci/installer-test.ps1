@@ -28,11 +28,11 @@ Check (-not (Test-Path $app) -and -not (Test-Path $vst) -and -not (Test-Path $se
 $others = "$vstDir\Somebody Else.vst3\file.txt", "$env:ProgramFiles\Hybrid Elite Mafia\Another HEM App\app.txt", "$env:APPDATA\Another HEM App\settings.txt", "$env:PUBLIC\Desktop\My song.txt", "$env:USERPROFILE\Documents\Projects\song.txt"
 foreach ($o in $others) { New-Item -ItemType Directory -Force (Split-Path $o) | Out-Null; "not ours: $o" | Set-Content $o }
 $otherHash = $others | ForEach-Object { (Get-FileHash $_).Hash }
-# a fresh Windows is still finishing its first sign-in: wait until it is done, so its own work is not mistaken for ours
-$ready = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppReadiness\*\Queue\*'; $t0 = Get-Date
-while (@(Get-Item $ready -ErrorAction SilentlyContinue).Count -gt 1 -and ((Get-Date) - $t0).TotalMinutes -lt 8) { Start-Sleep 5 }
-Write-Host ("  Windows settled after {0:N0} s, {1} first sign-in jobs left" -f ((Get-Date) - $t0).TotalSeconds, @(Get-Item $ready -ErrorAction SilentlyContinue).Count)
-List 'idle1'; Start-Sleep 45; List 'idle2'
+List 'idle1'
+# control: a blank installer with one text file and two icons, installed and removed. What changes now is Windows' own reaction to any installer.
+Check ((Go "$Kit\blank.exe") -eq 0 -and (Go "$env:ProgramFiles\Blank Control\unins000.exe") -eq 0) 'control: a blank installer was installed and removed first'
+Start-Sleep 60
+List 'idle2'
 
 Write-Host '== Install'
 Check ((Go $Setup) -eq 0) 'installs'

@@ -1,7 +1,7 @@
 """CI: lists every file on C: and every registry key, and says what changed between two lists.
   pc.py take <list>
   pc.py compare <before> <after> <idle-a> <idle-b> <allowed.txt> <title>
-idle-a and idle-b were taken with nothing of ours running: what moved between them is Windows itself."""
+Between idle-a and idle-b only a blank do-nothing installer ran: what moved between them is Windows itself."""
 import concurrent.futures as cf, hashlib, os, pickle, re, subprocess, sys, tempfile, time
 
 REG = [r'HKLM\SOFTWARE', r'HKLM\SYSTEM', 'HKCU', r'HKU\.DEFAULT']
@@ -30,7 +30,9 @@ def names_us(text):
 
 def registry(root):
     f = os.path.join(tempfile.gettempdir(), 'pc-' + re.sub(r'\W', '_', root) + '.reg')
-    subprocess.run(['reg', 'export', root, f, '/y'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(15):      # it gives up when Windows removes a key while it reads
+        if subprocess.run(['reg', 'export', root, f, '/y'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0 and os.path.exists(f): break
+        time.sleep(3)
     out = {}
     with open(f, encoding='utf-16', errors='replace') as h: text = h.read()
     os.remove(f)

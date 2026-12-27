@@ -14,6 +14,9 @@ function Build([string]$v, [string]$dir, [string]$name) {
 Build $ver "$root\installer\output" 'HEM-Snake-Charmer-Setup'
 Build '0.8.9' $kit 'older'      # a pretend older version, only to test updating over it
 
+& $iscc /Q "/O$kit" "$root\tools\ci\blank.iss"
+if ($LASTEXITCODE -ne 0) { Write-Host 'FAIL  blank installer'; exit 1 }
+
 # Needs nothing that is not part of Windows 10/11
 $bad = 0
 $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
