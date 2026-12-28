@@ -1,27 +1,28 @@
 # CI: on a clean robot PC that never built anything: installs, opens, updates and removes the real Setup.exe, and looks at the whole PC in between.
-param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Kit, [Parameter(Mandatory)][string]$Pictures)
+param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Kit, [Parameter(Mandatory)][string]$Pictures,
+      [string]$Name = 'HEM Snake Charmer', [string]$AppId = 'B4B7E0D3-52C8-4E0F-9C57-3D0A7C1E8F26')
 $ErrorActionPreference = 'Stop'
 $lists = Join-Path (Get-Location) 'lists'
 New-Item -ItemType Directory -Force $Pictures, $lists | Out-Null
 $Setup = "$(Resolve-Path $Setup)"; $Kit = "$(Resolve-Path $Kit)"; $Pictures = "$(Resolve-Path $Pictures)"
-$app = "$env:ProgramFiles\Hybrid Elite Mafia\HEM Snake Charmer"; $exe = "$app\HEM Snake Charmer.exe"
-$vstDir = "$env:CommonProgramFiles\VST3"; $vst = "$vstDir\HEM Snake Charmer.vst3"
+$app = "$env:ProgramFiles\Hybrid Elite Mafia\$Name"; $exe = "$app\$Name.exe"
+$vstDir = "$env:CommonProgramFiles\VST3"; $vst = "$vstDir\$Name.vst3"
 $desk = [Environment]::GetFolderPath('CommonDesktopDirectory'); $menu = [Environment]::GetFolderPath('CommonPrograms')
-$icon = "$desk\HEM Snake Charmer.lnk"; $menuIcon = "$menu\HEM Snake Charmer.lnk"
-$setDir = "$env:APPDATA\HEM Snake Charmer"; $settings = "$setDir\settings.txt"
+$icon = "$desk\$Name.lnk"; $menuIcon = "$menu\$Name.lnk"
+$setDir = "$env:APPDATA\$Name"; $settings = "$setDir\settings.txt"
 $unKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
 $script:bad = 0
 function Check([bool]$ok, [string]$what) { if ($ok) { Write-Host "  PASS  $what" } else { Write-Host "  FAIL  $what"; $script:bad++ } }
 function Go([string]$f) { $p = Start-Process $f -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru; $null = $p.Handle; if ($p.WaitForExit(120000)) { $p.ExitCode } else { $p.Kill(); 999 } }
 function Hashes([string]$d) { Get-ChildItem $d -Recurse -File | Sort-Object FullName | ForEach-Object { $_.FullName.Substring($d.Length) + '|' + (Get-FileHash $_.FullName).Hash } }
-function Entry { @(Get-ItemProperty $unKey | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'HEM Snake Charmer' }) }
+function Entry { @(Get-ItemProperty $unKey | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq $Name }) }
 function List([string]$n) { python "$PSScriptRoot\pc.py" take "$lists\$n"; if ($LASTEXITCODE) { $script:bad++ } }
 function Compare-PC([string]$a, [string]$b, [string[]]$allow, [string]$title) {
     $allow | Set-Content "$lists\allowed.txt" -Encoding utf8
     python "$PSScriptRoot\pc.py" compare "$lists\$a" "$lists\$b" "$lists\idle1" "$lists\idle2" "$lists\allowed.txt" $title; if ($LASTEXITCODE) { $script:bad++ }
 }
 function Mesa([bool]$on) { Get-ChildItem "$Kit\mesa\*.dll" | ForEach-Object { if ($on) { Copy-Item $_ $app } else { Remove-Item (Join-Path $app $_.Name) } } }   # software graphics: the robot has no graphics card
-function Is-Tested { (@(Compare-Object @(Hashes $vst) @(Get-Content "$Kit\vst3.txt")).Count -eq 0) -and ("HEM Snake Charmer.exe|$((Get-FileHash $exe).Hash)" -eq (Get-Content "$Kit\exe.txt")) }
+function Is-Tested { (@(Compare-Object @(Hashes $vst) @(Get-Content "$Kit\vst3.txt")).Count -eq 0) -and ("$Name.exe|$((Get-FileHash $exe).Hash)" -eq (Get-Content "$Kit\exe.txt")) }
 
 Write-Host '== A clean PC, with other things already on it'
 Check (-not (Test-Path $app) -and -not (Test-Path $vst) -and -not (Test-Path $setDir) -and (Entry).Count -eq 0) 'nothing of Snake Charmer is here yet'
@@ -37,7 +38,7 @@ List 'idle2'
 Write-Host '== Install'
 Check ((Go $Setup) -eq 0) 'installs'
 List 'installed'
-$key = 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{B4B7E0D3-52C8-4E0F-9C57-3D0A7C1E8F26}_is1'
+$key = "HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{$AppId}_is1"
 Compare-PC 'idle2' 'installed' @($app, $vst, $icon, $menuIcon, $key) 'after installing'
 Check (Is-Tested) 'standalone and VST3 are the tested ones, byte for byte'
 $l = (New-Object -ComObject WScript.Shell).CreateShortcut($icon)
@@ -49,7 +50,7 @@ Check ($e.Count -eq 1 -and $e[0].DisplayVersion -eq '0.9.0' -and (Test-Path $e[0
 Write-Host '== Open'
 Mesa $true
 Start-Process $icon
-$p = $null; foreach ($i in 1..40) { $p = Get-Process 'HEM Snake Charmer' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0; if ($p) { break }; Start-Sleep -Milliseconds 500 }
+$p = $null; foreach ($i in 1..40) { $p = Get-Process $Name -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0; if ($p) { break }; Start-Sleep -Milliseconds 500 }
 Check ($null -ne $p) 'the desktop icon opens the window'
 $un = "$app\unins000.exe"
 if ($p) {

@@ -97,9 +97,12 @@ jobs:
         run: tools\ci\report.ps1 -Title "3D standalone" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\standalone.ps1','-Bin',"$env:BIN",'-Pictures','pictures\3d','-Name','HEM Snake Charmer 3D'
 
       # Only after Steven has said the look is good.
-      - name: Installer
+      - name: Installers
         if: contains(github.event.head_commit.message, '[installer]')
-        run: tools\ci\report.ps1 -Title "installer" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\installer-build.ps1'
+        run: |
+          tools\ci\report.ps1 -Title "installer" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\installer-build.ps1'
+          if ($LASTEXITCODE) { exit 1 }
+          tools\ci\report.ps1 -Title "3D installer" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\installer-build.ps1','-Name','HEM Snake Charmer 3D','-Iss','SnakeCharmer3D.iss','-Kit','kit3','-Tests','plugin_tests3.exe'
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -123,9 +126,16 @@ jobs:
           path: kit
           retention-days: 1
 
-  # A second, fresh PC that never saw the build: install, open, update, uninstall, and nothing else touched.
+      - uses: actions/upload-artifact@v4
+        if: contains(github.event.head_commit.message, '[installer]')
+        with:
+          name: kit3
+          path: kit3
+          retention-days: 1
+
+  # Fresh PCs that never saw the build.
   installer:
-    name: Setup.exe on a clean PC
+    name: 3D Setup.exe on a clean PC
     needs: windows
     if: contains(github.event.head_commit.message, '[installer]')
     runs-on: windows-2022
@@ -136,10 +146,30 @@ jobs:
         with:
           path: got
       - name: Install, open, update, uninstall
-        run: tools\ci\report.ps1 -Title "installer" -Minutes 30 -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\installer-test.ps1','-Setup','got\installer\HEM-Snake-Charmer-Setup.exe','-Kit','got\kit','-Pictures','pictures'
+        run: tools\ci\report.ps1 -Title "3D installer" -Minutes 30 -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\installer-test.ps1','-Setup','got\installer\HEM-Snake-Charmer-3D-Setup.exe','-Kit','got\kit3','-Pictures','pictures','-Name','HEM Snake Charmer 3D','-AppId','0B2037C1-7E02-4E12-AB89-D0942922BB99'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: installed-pictures
+          path: pictures
+          retention-days: 14
+
+  both:
+    name: Both installed, one removed
+    needs: windows
+    if: contains(github.event.head_commit.message, '[installer]')
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: got
+      - name: Side by side
+        run: tools\ci\report.ps1 -Title "both" -Minutes 20 -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\both-test.ps1','-Got','got','-Pictures','pictures'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: both-pictures
           path: pictures
           retention-days: 14

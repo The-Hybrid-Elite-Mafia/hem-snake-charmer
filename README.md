@@ -21,11 +21,21 @@ The round power button is lit while the plugin works and dark while it is bypass
 
 Drag a knob up or down, hold Shift for fine moves, use the wheel, double-click a knob to put it back. Double-click a number to type one.
 
+## HEM Snake Charmer 3D
+A second plugin with the same sound and controls and its own screen: the last seconds of the real sound as a landscape. Left to right is low to high, height is level, and the sound rolls away into the distance as it gets older. The sharp line is now; the frequency and dB marks are exact there.
+
+- **Cyan** is what is kept: the output.
+- **Orange**, standing on the cyan, is what is being cut at that frequency and moment. As thick as it is, that is how many dB are taken off. No cut, no orange.
+- Silence is flat. Only the dust in the background is decoration.
+
+It installs next to the original with its own name, ids, folders and settings. Neither touches the other.
+
 ## In this repository
 - `engine/` the sound. Every number that had to be chosen is in `engine/Tuning.hpp`, marked OUR CHOICE
 - `ui/` the panel: HEM's 3D metal art (`assets/`), with every value, number and meter drawn live on top
 - `tools/art/` makes the panel pictures from the HEM art
 - `plugin/` the VST3, `app/` the standalone, `installer/` the Setup.exe
+- `three/` what is different in the 3D version. Everything else it takes from the folders above
 - `tests/` every test; they run on GitHub for each change
 
 Built on [The Hybrid Core](https://github.com/The-Hybrid-Elite-Mafia/HybridCore). License: GPLv3. Everything used is listed in `THIRD-PARTY.md`.

@@ -1,4 +1,4 @@
-# What HEM Snake Charmer uses
+# What HEM Snake Charmer and HEM Snake Charmer 3D use
 
 HEM Snake Charmer is free software under the GNU GPL version 3 (see LICENSE).
 Source code: https://github.com/The-Hybrid-Elite-Mafia/hem-snake-charmer
@@ -17,10 +17,10 @@ Source code: https://github.com/The-Hybrid-Elite-Mafia/hem-snake-charmer
 VST is a trademark of Steinberg Media Technologies GmbH. ASIO is a trademark and software of Steinberg Media Technologies GmbH.
 
 ## Only on the build robots, never shipped
-Mesa software OpenGL (MIT), Inno Setup (its own free license), Steinberg's VST3 validator (part of the VST3 SDK).
+Mesa software OpenGL (MIT), Inno Setup (its own free license), Windows' own speaking voice for test recordings, Steinberg's VST3 validator (part of the VST3 SDK).
 
 ## Open source projects read while writing this
 - The Hybrid Core (GPLv3): read in full where used. The plugin glue, the window sizing and the build scripts follow its patterns; two of its build scripts (fetch-asio-sdk, fetch-mesa) are reused.
 - Steinberg VST3 SDK and ASIO SDK (above): their interfaces.
 
-No other project's code was read or copied. The detector, the engine, the meters, the spectrum and the panel are written for this project.
+No other project's code was read or copied. The detector, the engine, the meters, the spectrum, the 3D screen and the panels are written for this project.
