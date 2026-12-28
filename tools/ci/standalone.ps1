@@ -1,11 +1,11 @@
 # CI: runs the real standalone. The robot has no sound card, so a make-believe ASIO driver stands in for one.
-param([Parameter(Mandatory)][string]$Bin, [Parameter(Mandatory)][string]$Pictures)
+param([Parameter(Mandatory)][string]$Bin, [Parameter(Mandatory)][string]$Pictures, [string]$Name = 'HEM Snake Charmer')
 $ErrorActionPreference = 'Stop'
 $script:bad = 0
 function Check([bool]$ok, [string]$what) { if ($ok) { Write-Host "  PASS  $what" } else { Write-Host "  FAIL  $what"; $script:bad++ } }
-$exe = Join-Path $Bin 'HEM Snake Charmer.exe'
+$exe = Join-Path $Bin "$Name.exe"
 $dll = Join-Path $Bin 'TestAsioDriver.dll'
-$settings = Join-Path $env:APPDATA 'HEM Snake Charmer\settings.txt'
+$settings = Join-Path $env:APPDATA "$Name\settings.txt"
 $rec = Join-Path $env:RUNNER_TEMP 'asio-record'
 New-Item -ItemType Directory -Force $rec, $Pictures | Out-Null
 $env:HSC_ASIO_RECORD = $rec

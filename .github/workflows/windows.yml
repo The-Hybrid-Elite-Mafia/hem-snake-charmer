@@ -63,6 +63,39 @@ jobs:
         if: always()
         run: tools\ci\report.ps1 -Title "standalone" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\standalone.ps1','-Bin',"$env:BIN",'-Pictures','pictures'
 
+      # ---- HEM Snake Charmer 3D ----
+      - name: 3D, a voice with S sounds
+        if: always()
+        run: tools\ci\report.ps1 -Title "voice" -Exe powershell -ArgList '-ExecutionPolicy','Bypass','-File','tools\ci\voice.ps1','-Out',"$env:RUNNER_TEMP\voice.wav"
+
+      - name: 3D, landscape against the engine
+        if: always()
+        run: tools\ci\report.ps1 -Title "3D landscape" -Exe "$env:BIN\landscape_tests.exe" -ArgList "$env:RUNNER_TEMP\voice.wav"
+
+      - name: 3D, both finished files together, bit for bit, and CPU
+        if: always()
+        run: tools\ci\report.ps1 -Title "3D twins" -Exe "$env:BIN\side_by_side.exe" -ArgList 'twins','build\VST3\Release\HEM Snake Charmer.vst3','build\VST3\Release\HEM Snake Charmer 3D.vst3'
+
+      - name: 3D, screen
+        if: always()
+        run: tools\ci\report.ps1 -Title "3D screen" -Exe "$env:BIN\side_by_side.exe" -ArgList 'screen',"$env:BIN\fonts",'pictures\3d',"$env:RUNNER_TEMP\voice.wav"
+
+      - name: 3D, Steinberg validator
+        if: always()
+        run: tools\ci\report.ps1 -Title "3D validator" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\validate.ps1','-Name','HEM Snake Charmer 3D'
+
+      - name: 3D, plugin tests
+        if: always()
+        run: tools\ci\report.ps1 -Title "3D plugin" -Exe "$env:BIN\plugin_tests3.exe" -ArgList 'build\VST3\Release\HEM Snake Charmer 3D.vst3','pictures\3d\plugin_window.png'
+
+      - name: 3D, panel at every zoom
+        if: always()
+        run: tools\ci\report.ps1 -Title "3D pictures" -Exe "$env:BIN\snapshot3.exe" -ArgList "$env:BIN\fonts",'pictures\3d'
+
+      - name: 3D, standalone
+        if: always()
+        run: tools\ci\report.ps1 -Title "3D standalone" -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\standalone.ps1','-Bin',"$env:BIN",'-Pictures','pictures\3d','-Name','HEM Snake Charmer 3D'
+
       # Only after Steven has said the look is good.
       - name: Installer
         if: contains(github.event.head_commit.message, '[installer]')

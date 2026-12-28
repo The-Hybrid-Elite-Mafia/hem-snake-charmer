@@ -1,7 +1,7 @@
 # CI: Steinberg's own validator on the finished plugin.
-param([string]$BuildDir = 'build')
+param([string]$BuildDir = 'build', [string]$Name = 'HEM Snake Charmer')
 $v = Get-ChildItem $BuildDir -Recurse -Filter validator.exe | Where-Object FullName -match '\\Release\\' | Select-Object -First 1
-$b = Get-ChildItem $BuildDir -Recurse -Directory -Filter 'HEM Snake Charmer.vst3' | Where-Object FullName -match '\\Release\\' | Select-Object -First 1
+$b = Get-ChildItem $BuildDir -Recurse -Directory -Filter "$Name.vst3" | Where-Object FullName -match '\\Release\\' | Select-Object -First 1
 if (-not $v -or -not $b) { Write-Host 'validator or plugin missing'; exit 1 }
 $out = & $v.FullName $b.FullName 2>&1 | ForEach-Object { "$_" }
 $code = $LASTEXITCODE
