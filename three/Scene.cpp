@@ -436,8 +436,11 @@ void Scene::drawPlain(hc::ui::Renderer& r, const Landscape& land) {
         for (int c = 0; c < kN; ++c) {
             const int k = std::min(c * kStep, Landscape::kCols - 1);
             x[static_cast<std::size_t>(c)] = 1311 + (static_cast<float>(k) / (Landscape::kCols - 1) * 2 - 1) * 689 / d;
-            kept[static_cast<std::size_t>(c)] = ground - h[2 * k] * (kGround - kFull) / d;
-            top[static_cast<std::size_t>(c)] = ground - h[2 * k + 1] * (kGround - kFull) / d;
+            float a = 0, b = 0;                                // the highest of the columns this point stands for: no peak is skipped
+            for (int j = std::max(0, k - kStep / 2); j <= std::min(Landscape::kCols - 1, k + kStep / 2); ++j)
+                if (h[2 * j + 1] >= b) { a = h[2 * j]; b = h[2 * j + 1]; }
+            kept[static_cast<std::size_t>(c)] = ground - a * (kGround - kFull) / d;
+            top[static_cast<std::size_t>(c)] = ground - b * (kGround - kFull) / d;
         }
         for (std::size_t c = 0; c + 1 < x.size(); ++c) {
             const float xs[4] = {x[c], x[c + 1], x[c + 1], x[c]}, body[4] = {kept[c], kept[c + 1], ground + 2, ground + 2}, cut[4] = {top[c], top[c + 1], kept[c + 1], kept[c]};
@@ -446,7 +449,9 @@ void Scene::drawPlain(hc::ui::Renderer& r, const Landscape& land) {
             r.colorQuad(xs, body, bodies);
             if (top[c] < kept[c] || top[c + 1] < kept[c + 1]) r.colorQuad(xs, cut, cuts);
         }
-        r.polyline(x.data(), kept.data(), kN, i ? 2.0f : 3.0f, {0.13f, 0.83f, 0.96f, dim}, Blend::Over, i == 0);
+        r.polyline(x.data(), kept.data(), kN, i ? 2.0f : 3.0f, {0.02f, 0.16f, 0.36f, dim}, Blend::Over, false);        // the ground
+        for (std::size_t c = 0; c + 1 < x.size(); ++c)
+            if (std::min(kept[c], kept[c + 1]) < ground - 1.5f) r.polyline(&x[c], &kept[c], 2, i ? 2.0f : 3.0f, {0.13f, 0.83f, 0.96f, dim}, Blend::Over, i == 0);
         for (std::size_t c = 0; c + 1 < x.size(); ++c)
             if (top[c] < kept[c] - 0.5f || top[c + 1] < kept[c + 1] - 0.5f) r.polyline(&x[c], &top[c], 2, i ? 2.0f : 3.0f, {1.0f, 0.62f, 0.11f, dim}, Blend::Over, i == 0);
     }

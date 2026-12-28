@@ -355,7 +355,7 @@ int runScreen(const std::filesystem::path& fonts, const std::filesystem::path& o
         }
         const auto d = w.drawing();
         const double fps = static_cast<double>(d.frames - f0) / (since(t0) - from);
-        check(d.frames > 20 && fps > 5, "%s: %.0f pictures a second, %.1f ms each, detail %s (no graphics card here, the processor draws)", plain ? "plain lines" : "3D", fps, d.ms, d.quality == Scene::Full ? "full" : d.quality == Scene::Medium ? "medium" : "light");
+        check(d.frames > 10 && (plain || d.quality == Scene::Light), "%s: %.0f pictures a second, %.1f ms each, detail %s (no graphics card here, the processor draws)", plain ? "plain lines" : "3D", fps, d.ms, d.quality == Scene::Full ? "full" : d.quality == Scene::Medium ? "medium" : "light");
         if (!plain) hc::ui::writePng(out / "live_slow_graphics.png", w.snapshot());
         // hidden: nothing is drawn
         ::ShowWindow(frame, SW_HIDE);

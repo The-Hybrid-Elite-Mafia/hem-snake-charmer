@@ -26,6 +26,7 @@ double range(const std::vector<double>& p, double b0, double b1) noexcept {
         return std::min(top + 1.42, m + 0.5 * f * (n - a + f * (2 * a - 5 * m + 4 * n - z + f * (3 * (m - n) + z - a))));   // 1.42 dB: the most this window can lose between two steps
     };
     double v = std::max(at(b0), at(b1));
+    if (b1 - b0 < 3) for (double f : {0.25, 0.5, 0.75}) v = std::max(v, at(b0 + (b1 - b0) * f));
     for (int k = static_cast<int>(std::ceil(b0)); k <= static_cast<int>(b1); ++k) v = std::max(v, db(p[static_cast<std::size_t>(k)]));
     return v;
 }

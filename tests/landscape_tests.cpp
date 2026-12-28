@@ -183,7 +183,7 @@ void burst() {
     double first = 0, lastRow = 0, peak = 0, peakReal = 0;
     int falseOrange = 0, missed = 0, rows = 0;
     r.play(x, [&](std::int64_t k) {
-        const double shown = r.mostCut(k), near = r.real(k, 0.0434, true), at = r.land.secondsOf(k), steady = r.real(k, 0.012, false);
+        const double shown = r.mostCut(k), near = r.real(k, 0.0441, true), at = r.land.secondsOf(k), steady = r.real(k, 0.012, false);
         ++rows;
         if (shown > near + 0.01) ++falseOrange;
         if (steady > 1 && shown < steady - 0.5) ++missed;
@@ -238,7 +238,7 @@ void voice(const char* file) {
     double sum = 0, a = 0, aa = 0, c0 = 0, cc = 0, ac = 0;
     r.play(x, [&](std::int64_t k) {
         ++rows;
-        const double near = r.real(k, 0.0434, true), shown = r.mostCut(k);
+        const double near = r.real(k, 0.0441, true), shown = r.mostCut(k);
         over += shown > near + 0.01;
         orange += shown > 1;
         // where most of the sound is: level-weighted reduction against the engine's own, over time

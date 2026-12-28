@@ -61,7 +61,7 @@ void PanelWindow::pace(double seconds) {
     ++settled_;
     if (!scene_.ready()) return;
     Scene::Quality to = quality_;
-    if (settled_ > 30 && spent_ > kBusyMs && quality_ != Scene::Light) { to = static_cast<Scene::Quality>(quality_ - 1); patience_ *= 2; }
+    if (settled_ > (spent_ > 4 * kBusyMs ? 4 : 30) && spent_ > kBusyMs && quality_ != Scene::Light) { to = static_cast<Scene::Quality>(quality_ - 1); patience_ *= 2; }
     else if (settled_ > static_cast<int>(patience_ * 60) && spent_ < kEasyMs && quality_ != Scene::Full) to = static_cast<Scene::Quality>(quality_ + 1);
     if (to == quality_) return;
     quality_ = to;
