@@ -114,8 +114,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: contains(github.event.head_commit.message, '[installer]')
         with:
-          name: installer
-          path: installer/output/*.exe
+          name: HEM-Snake-Charmer-3D-Setup
+          path: installer/output/HEM-Snake-Charmer-3D-Setup.exe
+          if-no-files-found: error
+          retention-days: 90
+
+      # The original, only for the side by side test
+      - uses: actions/upload-artifact@v4
+        if: contains(github.event.head_commit.message, '[installer]')
+        with:
+          name: original
+          path: installer/output/HEM-Snake-Charmer-Setup.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -146,7 +155,7 @@ jobs:
         with:
           path: got
       - name: Install, open, update, uninstall
-        run: tools\ci\report.ps1 -Title "3D installer" -Minutes 30 -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\installer-test.ps1','-Setup','got\installer\HEM-Snake-Charmer-3D-Setup.exe','-Kit','got\kit3','-Pictures','pictures','-Name','HEM Snake Charmer 3D','-AppId','0B2037C1-7E02-4E12-AB89-D0942922BB99'
+        run: tools\ci\report.ps1 -Title "3D installer" -Minutes 30 -Exe pwsh -ArgList '-NoProfile','-File','tools\ci\installer-test.ps1','-Setup','got\HEM-Snake-Charmer-3D-Setup\HEM-Snake-Charmer-3D-Setup.exe','-Kit','got\kit3','-Pictures','pictures','-Name','HEM Snake Charmer 3D','-AppId','0B2037C1-7E02-4E12-AB89-D0942922BB99'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
