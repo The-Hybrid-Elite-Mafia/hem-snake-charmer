@@ -194,8 +194,10 @@ double openLoad(File& f, int copies, double seconds) {    // whole process, wind
     const auto t0 = Clock::now();
     double c0 = 0, from = 0;
     std::uint64_t done = 0;
-    while (since(t0) < seconds + 2) {
-        if (c0 == 0 && since(t0) > 2) { c0 = cpuSeconds(); from = since(t0); }   // settled
+    int rounds = 0;
+    while (from == 0 || since(t0) - from < seconds) {        // always the full time after settling, however slow the drawing is
+        ++rounds;
+        if (c0 == 0 && since(t0) > 4) { c0 = cpuSeconds(); from = since(t0); }   // settled
         while (static_cast<double>(done) * 512 / 48000 < since(t0)) {
             for (std::size_t i = 0; i < 512; ++i) l[i] = r[i] = static_cast<float>(0.2 * z());
             for (auto& x : c) { float* io[2] = {l.data(), r.data()}; x->run<float>(io, 2, 512); }
@@ -204,7 +206,9 @@ double openLoad(File& f, int copies, double seconds) {    // whole process, wind
         pump();
         ::Sleep(1);
     }
-    return 100 * (cpuSeconds() - c0) / (since(t0) - from);
+    const double used = cpuSeconds() - c0, time = since(t0) - from;
+    std::printf("        (%d copies: %.1f s of processor time in %.1f s, %d rounds, %lu cores here)\n", copies, used, time, rounds, ::GetActiveProcessorCount(ALL_PROCESSOR_GROUPS));
+    return 100 * used / time;
 }
 
 std::string hex(const TUID id) { std::string s; char b[3]; for (int i = 0; i < 16; ++i) { std::snprintf(b, sizeof b, "%02X", static_cast<unsigned char>(id[i])); s += b; } return s; }
@@ -237,8 +241,8 @@ int runTwins(const char* a, const char* b) {
     const double a1 = audioLoad(f, 1, 20), b1 = audioLoad(g, 1, 20), a10 = audioLoad(f, 10, 8), b10 = audioLoad(g, 10, 8);
     check(b1 < 5 && b10 < 50, "windows closed: 0.9.0 %.2f %% and %.2f %% (1 and 10 copies), 3D %.2f %% and %.2f %%", a1, a10, b1, b10);
     std::printf("        windows open, drawn by the processor because this PC has no graphics card (a real card takes nearly all of this away):\n");
-    std::printf("        0.9.0: 1 copy %.0f %%, 10 copies %.0f %%\n", openLoad(f, 1, 5), openLoad(f, 10, 6));
-    const double o1 = openLoad(g, 1, 5), o10 = openLoad(g, 10, 6);
+    std::printf("        0.9.0: 1 copy %.0f %%, 10 copies %.0f %%\n", openLoad(f, 1, 8), openLoad(f, 10, 12));
+    const double o1 = openLoad(g, 1, 8), o10 = openLoad(g, 10, 12);
     std::printf("        3D:    1 copy %.0f %%, 10 copies %.0f %%\n", o1, o10);
     check(o1 >= 0 && o10 >= 0, "ten 3D windows open at once, playing");
     return summary("TWINS");
